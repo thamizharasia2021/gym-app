@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Workout Plan — {{ client.name }}{% endblock %}
+{% block content %}
+
+<!-- Exercise name datalist for autocomplete -->
+<datalist id="ex-list">
+  {% for name in exercise_library %}<option value="{{ name }}">{% endfor %}
+</datalist>
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Workout Plan</h2>
+    <p class="page-sub">{{ client.name }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="/trainer/clients/{{ client.id }}" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+    <button class="btn-outline" onclick="document.getElementById('loadTmplPanel').classList.toggle('d-none')">
+      <i class="bi bi-layout-text-sidebar"></i> Load Template
+    </button>
+    <form method="POST" action="/trainer/clients/{{ client.id }}/workout/clear"
+          onsubmit="return confirm('Clear the entire workout plan for {{ client.name }}?')">
+      <button class="btn-outline" style="color:#c0392b" type="submit">
+        <i class="bi bi-trash"></i> Clear Plan
+      </button>
+    </form>
+  </div>
+</div>
+
+{% if msg %}
+<div class="alert-info mb-3" style="background:#e8f5e9;border-left:4px solid #4caf50;padding:.75rem 1rem;border-radius:6px;">
+  <i class="bi bi-check-circle-fill" style="color:#4caf50"></i> {{ msg | replace('+', ' ') }}
+</div>
+{% endif %}
+
+<!-- Load Template Panel -->
+<div id="loadTmplPanel" class="card-panel mb-4 d-none">
+  <div class="panel-header"><span><i class="bi bi-layout-text-sidebar text-accent"></i> Load a Workout Template</span></div>
+  <div class="p-3">
+    {% if tmpl_list %}
+    <form method="POST" action="/trainer/clients/{{ client.id }}/workout/load-template" class="d-flex gap-2 flex-wrap align-items-end">
+      <div style="flex:1;min-width:220px">
+        <label class="form-label">Choose Template</label>
+        <select name="template_id" class="form-input" required>
+          {% for t in tmpl_list %}
+          <option value="{{ t.id }}">{{ t.name }} {% if t.category %}({{ t.category }}){% endif %} — {{ t.exercises|length }} exercises</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn-accent"><i class="bi bi-plus-circle"></i> Load onto Plan</button>
+    </form>
+    <p class="muted small mt-2"><i class="bi bi-info-circle"></i> Exercises are <strong>appended</strong> to the existing plan (nothing is deleted).</p>
+    {% else %}
+    <p class="muted">No templates yet. <a href="/trainer/templates/new">Create your first template →</a></p>
+    {% endif %}
+    <div class="mt-2">
+      <a href="/trainer/templates" class="muted small"><i class="bi bi-collection"></i> Manage all templates</a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Add Exercise Form -->
+  <div class="col-lg-4">
+    <div class="card-panel sticky-top" style="top: 1rem;">
+      <div class="panel-header"><span><i class="bi bi-plus-circle-fill text-accent"></i> Add Exercise</span></div>
+      <form method="POST" action="/trainer/clients/{{ client.id }}/workout/add" class="p-2">
+        <div class="form-group mb-2">
+          <label>Day</label>
+          <select name="day_label" class="form-input" required>
+            {% for i in range(1, 8) %}
+            <option value="Day {{ i }}">Day {{ i }}</option>
+            {% endfor %}
+            <option value="Day 8">Day 8</option>
+            <option value="Day 9">Day 9</option>
+            <option value="Day 10">Day 10</option>
+          </select>
+        </div>
+        <div class="form-group mb-2">
+          <label>Day Focus <span class="muted small">(e.g. Chest &amp; Triceps)</span></label>
+          <input type="text" name="day_focus" class="form-input" placeholder="Upper Body…">
+        </div>
+        <div class="form-group mb-2">
+          <label>Exercise Name *</label>
+          <input type="text" name="exercise_name" class="form-input" required
+                 placeholder="Type or pick from list…" list="ex-list" autocomplete="off">
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group mb-2">
+            <label>Sets</label>
+            <input type="number" name="sets" class="form-input" placeholder="4" min="1" max="20">
+          </div>
+          <div class="form-group mb-2">
+            <label>Reps</label>
+            <input type="text" name="reps" class="form-input" placeholder="12-15">
+          </div>
+          <div class="form-group mb-2">
+            <label>Weight</label>
+            <input type="text" name="weight_prescribed" class="form-input" placeholder="20 kg">
+          </div>
+          <div class="form-group mb-2">
+            <label>Rest (sec)</label>
+            <input type="number" name="rest_seconds" class="form-input" placeholder="60" min="0">
+          </div>
+        </div>
+        <div class="form-group mb-3">
+          <label>Notes</label>
+          <input type="text" name="notes" class="form-input" placeholder="Keep elbows tucked…">
+        </div>
+        <button type="submit" class="btn-accent w-100"><i class="bi bi-plus-lg"></i> Add Exercise</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Workout Days -->
+  <div class="col-lg-8">
+    {% if days %}
+      {% for day_label, day_data in days.items() %}
+      <div class="card-panel mb-3">
+        <div class="panel-header">
+          <span>
+            <span class="day-badge">{{ day_label }}</span>
+            {% if day_data.focus %}
+            <span class="muted ms-2">{{ day_data.focus }}</span>
+            {% endif %}
+          </span>
+          <span class="muted small">{{ day_data.exercises|length }} exercise{{ 's' if day_data.exercises|length != 1 else '' }}</span>
+        </div>
+
+        <div class="exercise-list">
+          {% for ex in day_data.exercises %}
+          <div class="exercise-row">
+            <div class="exercise-num">{{ loop.index }}</div>
+            <div class="exercise-body">
+              <div class="exercise-name">{{ ex.exercise_name }}</div>
+              <div class="exercise-meta muted small">
+                {% if ex.sets %}<span><i class="bi bi-grid-3x3-gap"></i> {{ ex.sets }} sets</span>{% endif %}
+                {% if ex.reps %}<span><i class="bi bi-arrow-repeat"></i> {{ ex.reps }} reps</span>{% endif %}
+                {% if ex.weight_prescribed %}<span><i class="bi bi-vinyl-fill"></i> {{ ex.weight_prescribed }}</span>{% endif %}
+                {% if ex.rest_seconds %}<span><i class="bi bi-stopwatch-fill"></i> {{ ex.rest_seconds }}s rest</span>{% endif %}
+              </div>
+              {% if ex.notes %}<div class="exercise-notes muted small fst-italic">{{ ex.notes }}</div>{% endif %}
+            </div>
+            <div class="d-flex gap-1">
+              <a href="/trainer/workout/exercise/{{ ex.id }}/edit" class="btn-xs" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <form action="/trainer/workout/exercise/{{ ex.id }}/delete" method="POST"
+                    onsubmit="return confirm('Remove this exercise?')">
+                <button class="btn-xs danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="empty-state card-panel">
+      <i class="bi bi-calendar2-week fs-1 text-accent"></i>
+      <p class="mt-3">No exercises added yet.<br>Use the form on the left to build a plan, or load a template above.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

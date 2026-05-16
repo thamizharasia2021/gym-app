@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}tarvos.fit{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img src="/static/logo.png" alt="tarvos.fit"
+           style="width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(204,0,0,0.7))">
+      <span style="font-size:1.1rem;letter-spacing:2px">tarvos<span style="color:var(--accent)">.</span>fit</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      {% if user.role == "owner" %}
+        <a href="/owner/dashboard" class="nav-item {% if '/dashboard' in request.url.path %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="/owner/members" class="nav-item {% if '/members' in request.url.path and '/managers' not in request.url.path %}active{% endif %}">
+          <i class="bi bi-people-fill"></i> Members
+        </a>
+        <a href="/owner/trainers" class="nav-item {% if '/trainers' in request.url.path %}active{% endif %}">
+          <i class="bi bi-person-badge-fill"></i> Trainers
+        </a>
+        <a href="/owner/managers" class="nav-item {% if '/managers' in request.url.path %}active{% endif %}">
+          <i class="bi bi-shield-fill"></i> Managers
+        </a>
+        <a href="/owner/attendance" class="nav-item {% if '/attendance' in request.url.path %}active{% endif %}">
+          <i class="bi bi-clock-history"></i> Attendance
+        </a>
+        <a href="/owner/payments" class="nav-item {% if '/payments' in request.url.path %}active{% endif %}">
+          <i class="bi bi-cash-coin"></i> Payments
+        </a>
+        <a href="/owner/equipment" class="nav-item {% if '/equipment' in request.url.path %}active{% endif %}">
+          <i class="bi bi-tools"></i> Equipment
+        </a>
+      {% elif user.role == "manager" %}
+        <a href="/manager/dashboard" class="nav-item {% if '/dashboard' in request.url.path %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="/manager/attendance" class="nav-item {% if '/attendance' in request.url.path %}active{% endif %}">
+          <i class="bi bi-clock-history"></i> Live Attendance
+        </a>
+        <a href="/manager/members" class="nav-item {% if '/members' in request.url.path %}active{% endif %}">
+          <i class="bi bi-people-fill"></i> Members
+        </a>
+        <a href="/manager/alerts" class="nav-item {% if '/alerts' in request.url.path %}active{% endif %}">
+          <i class="bi bi-bell-fill"></i> Alerts
+        </a>
+      {% elif user.role == "trainer" %}
+        <a href="/trainer/dashboard" class="nav-item {% if '/dashboard' in request.url.path %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="/trainer/floor" class="nav-item {% if '/floor' in request.url.path %}active{% endif %}">
+          <i class="bi bi-activity"></i> Live Floor
+        </a>
+        <a href="/trainer/clients" class="nav-item {% if '/clients' in request.url.path and '/floor' not in request.url.path %}active{% endif %}">
+          <i class="bi bi-people-fill"></i> My Clients
+        </a>
+        <a href="/trainer/analytics" class="nav-item {% if '/analytics' in request.url.path %}active{% endif %}">
+          <i class="bi bi-bar-chart-fill"></i> Analytics
+        </a>
+        <a href="/trainer/templates" class="nav-item {% if '/templates' in request.url.path %}active{% endif %}">
+          <i class="bi bi-collection-fill"></i> Templates
+        </a>
+        <a href="/trainer/attendance" class="nav-item {% if '/attendance' in request.url.path %}active{% endif %}">
+          <i class="bi bi-clock-history"></i> My Attendance
+        </a>
+      {% else %}
+        <a href="/member/dashboard" class="nav-item {% if '/dashboard' in request.url.path %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="/member/workout" class="nav-item {% if '/workout' in request.url.path %}active{% endif %}">
+          <i class="bi bi-calendar2-week-fill"></i> My Workout
+        </a>
+        <a href="/member/diet" class="nav-item {% if '/diet' in request.url.path %}active{% endif %}">
+          <i class="bi bi-egg-fried"></i> Diet Log
+        </a>
+        <a href="/member/progress" class="nav-item {% if '/progress' in request.url.path %}active{% endif %}">
+          <i class="bi bi-graph-up-arrow"></i> My Progress
+        </a>
+        <a href="/member/calorie-calculator" class="nav-item {% if '/calorie' in request.url.path %}active{% endif %}">
+          <i class="bi bi-calculator-fill"></i> Calorie Calc
+        </a>
+        <a href="/member/payments" class="nav-item {% if '/payments' in request.url.path %}active{% endif %}">
+          <i class="bi bi-cash-coin"></i> Payments
+        </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="user-avatar">{{ user.name[0].upper() }}</div>
+      <div class="user-info">
+        <div class="user-name">{{ user.name }}</div>
+        <div class="user-role">{{ user.role.replace('_', ' ').title() }}</div>
+      </div>
+      <a href="/logout" class="logout-btn" title="Logout"><i class="bi bi-box-arrow-right"></i></a>
+    </div>
+  </aside>
+
+  <!-- ── MAIN CONTENT ── -->
+  <main class="main-content">
+    <!-- Mobile header -->
+    <div class="mobile-header d-lg-none">
+      <button class="btn btn-sm btn-dark" onclick="document.querySelector('.sidebar').classList.toggle('open')">
+        <i class="bi bi-list fs-4"></i>
+      </button>
+      <span class="fw-bold" style="letter-spacing:1.5px">tarvos<span style="color:var(--accent)">.</span>fit</span>
+      <a href="/logout" class="btn btn-sm btn-outline-danger"><i class="bi bi-box-arrow-right"></i></a>
+    </div>
+
+    <div class="content-area">
+      <!-- Flash messages via query params -->
+      {% set msg = request.query_params.get('msg') %}
+      {% set err = request.query_params.get('err') %}
+      {% if msg %}
+        <div class="alert-flash success"><i class="bi bi-check-circle-fill"></i> {{ msg.replace('+', ' ') }}</div>
+      {% endif %}
+      {% if err %}
+        <div class="alert-flash danger"><i class="bi bi-exclamation-triangle-fill"></i> {{ err.replace('+', ' ') }}</div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

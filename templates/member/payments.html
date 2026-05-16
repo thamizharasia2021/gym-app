@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}My Payments — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div><h2 class="page-title">My Payments</h2></div>
+</div>
+
+{% set pending = payments | selectattr('status', 'in', ['pending', 'overdue']) | list %}
+{% if pending %}
+<div class="card-panel mb-4" style="border-left: 4px solid #e94560;">
+  <div class="d-flex align-items-center gap-3">
+    <i class="bi bi-exclamation-triangle-fill text-danger fs-2"></i>
+    <div>
+      <div class="fw-bold">Payment Due</div>
+      <div class="muted small">₹{{ pending[0].amount }} · Due {{ pending[0].due_date.strftime('%d %b %Y') }}. Please pay at the gym counter.</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card-panel">
+  <div class="data-table">
+    <table>
+      <thead><tr><th>Plan</th><th>Amount</th><th>Due Date</th><th>Paid Date</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>{{ p.membership.plan.title() if p.membership else '–' }}</td>
+          <td>₹{{ p.amount }}</td>
+          <td class="{{ 'text-danger' if p.status == 'overdue' else 'muted' }}">{{ p.due_date.strftime('%d %b %Y') }}</td>
+          <td class="muted">{{ p.paid_date.strftime('%d %b %Y') if p.paid_date else '–' }}</td>
+          <td><span class="badge-pill {{ 'green' if p.status == 'paid' else ('red' if p.status == 'overdue' else 'yellow') }}">
+            {{ p.status.title() }}</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-state">No payment records.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Live Floor — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title"><i class="bi bi-activity text-accent"></i> Live Floor</h2>
+    <p class="page-sub">Clients currently in the gym</p>
+  </div>
+  <a href="/trainer/floor" class="btn-outline"><i class="bi bi-arrow-clockwise"></i> Refresh</a>
+</div>
+
+{% if msg %}
+<div class="alert-flash success"><i class="bi bi-check-circle-fill"></i> {{ msg.replace('+', ' ') }}</div>
+{% endif %}
+
+<!-- In-Gym Now -->
+{% if floor_data %}
+<div class="row g-3 mb-4">
+  {% for item in floor_data %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card-panel" style="border-left:4px solid var(--crimson)">
+      <div class="d-flex align-items-center gap-3 p-3 pb-2">
+        <div class="client-avatar-lg" style="background:var(--crimson)">{{ item.client.name[0].upper() }}</div>
+        <div class="flex-grow-1">
+          <div class="fw-bold">{{ item.client.name }}</div>
+          <div class="muted small">
+            <span class="badge-pill green">In Gym</span>
+            · {{ item.dur_min }} min so far
+          </div>
+          {% if item.att %}
+          <div class="muted" style="font-size:.75rem">Checked in at {{ item.att.check_in | ist_time }}</div>
+          {% endif %}
+        </div>
+        <div class="text-end">
+          <form action="/trainer/clients/{{ item.client.id }}/checkout" method="POST">
+            <button class="btn-xs danger">Check Out</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Session info -->
+      <div class="px-3 pb-3">
+        {% if item.last_session and item.last_session.date == today_date %}
+        <div class="small" style="color:#4caf50">
+          <i class="bi bi-check-circle-fill"></i>
+          Session signed off today ·
+          {% if item.last_session.total_volume_kg %}{{ item.last_session.total_volume_kg }} kg volume{% endif %}
+          {% if item.last_session.duration_min %}· {{ item.last_session.duration_min }} min{% endif %}
+        </div>
+        {% else %}
+        <div class="d-flex align-items-center gap-2">
+          <span class="muted small">
+            {% if item.last_session %}Last session: {{ item.last_session.date.strftime('%d %b') }}
+            {% else %}No sessions recorded{% endif %}
+          </span>
+          <a href="/trainer/clients/{{ item.client.id }}/session/new" class="btn-xs secondary ms-auto">
+            <i class="bi bi-pen-fill"></i> Sign Off
+          </a>
+        </div>
+        {% endif %}
+        {% if item.client.health_note and item.client.health_note.notes %}
+        <div class="mt-2 small" style="color:#f5a623;background:rgba(245,166,35,.08);border-radius:6px;padding:6px 10px">
+          <i class="bi bi-exclamation-triangle-fill"></i> {{ item.client.health_note.notes[:100] }}{% if item.client.health_note.notes|length > 100 %}…{% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Quick actions -->
+      <div class="d-flex gap-2 px-3 pb-3">
+        <a href="/trainer/clients/{{ item.client.id }}" class="btn-xs secondary flex-fill text-center">
+          <i class="bi bi-person-fill"></i> Profile
+        </a>
+        <a href="/trainer/clients/{{ item.client.id }}/workout" class="btn-xs secondary flex-fill text-center">
+          <i class="bi bi-calendar2-week-fill"></i> Plan
+        </a>
+        <a href="/trainer/clients/{{ item.client.id }}/diet" class="btn-xs secondary flex-fill text-center">
+          <i class="bi bi-egg-fried"></i> Diet
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card-panel mb-4">
+  <div class="empty-state">
+    <i class="bi bi-door-closed fs-2 muted"></i>
+    <p>None of your clients are currently in the gym.</p>
+  </div>
+</div>
+{% endif %}
+
+<!-- Not Yet Arrived -->
+{% if not_arrived %}
+<div class="card-panel">
+  <div class="panel-header">
+    <span><i class="bi bi-clock-history text-accent"></i> Not Arrived Today</span>
+    <span class="muted small">{{ not_arrived|length }} clients</span>
+  </div>
+  <div class="data-table">
+    <table>
+      <thead>
+        <tr><th>Client</th><th>Membership</th><th>Last Visit</th><th>Risk</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for c in not_arrived %}
+        <tr>
+          <td class="fw-medium">{{ c.name }}</td>
+          <td>
+            {% if c.active_membership %}
+              <span class="badge-pill green">Active · {{ c.active_membership.days_remaining }}d left</span>
+            {% else %}
+              <span class="badge-pill red">Expired</span>
+            {% endif %}
+          </td>
+          <td class="muted">
+            {% if c.last_visit %}{{ c.last_visit | ist_date }}{% else %}Never{% endif %}
+          </td>
+          <td>
+            {% set days_abs = (today_date - c.last_visit.date()).days if c.last_visit else 999 %}
+            {% if days_abs > 14 %}<span class="risk-badge high">{{ days_abs }}d absent</span>
+            {% elif days_abs > 7 %}<span class="risk-badge medium">{{ days_abs }}d absent</span>
+            {% else %}<span class="risk-badge safe">Recent</span>{% endif %}
+          </td>
+          <td>
+            <form action="/trainer/clients/{{ c.id }}/checkin" method="POST" class="d-inline">
+              <button class="btn-xs success">Check In</button>
+            </form>
+            <a href="/trainer/clients/{{ c.id }}" class="btn-xs secondary">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

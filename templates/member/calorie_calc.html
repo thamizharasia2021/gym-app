@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Calorie Calculator — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title"><i class="bi bi-calculator-fill text-accent"></i> Calorie Calculator</h2>
+    <p class="page-sub">Estimate calories burned and daily needs</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Activity Calorie Burner -->
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-fire text-accent"></i> Workout Calories Burned</span></div>
+      <div class="p-3">
+        <p class="muted small mb-3">Uses MET formula: Calories = MET × weight (kg) × duration (hours)</p>
+        <div class="form-group mb-3">
+          <label>Body Weight (kg)</label>
+          <input type="number" id="weightKg" class="form-input" value="{{ user.current_weight or 70 }}" step="0.5" min="30" max="300">
+        </div>
+        <div class="form-group mb-3">
+          <label>Duration (minutes)</label>
+          <input type="number" id="durationMin" class="form-input" value="60" min="1" max="300">
+        </div>
+        <div class="form-group mb-3">
+          <label>Activity / Intensity</label>
+          <select id="metSelect" class="form-input">
+            <optgroup label="Strength Training">
+              <option value="3.5">Light weightlifting (3.5 MET)</option>
+              <option value="5.0" selected>Moderate weightlifting (5.0 MET)</option>
+              <option value="6.0">Heavy compound lifts (6.0 MET)</option>
+            </optgroup>
+            <optgroup label="Cardio">
+              <option value="7.0">Running 8 km/h (7.0 MET)</option>
+              <option value="10.0">Running 12 km/h (10.0 MET)</option>
+              <option value="5.5">Cycling moderate (5.5 MET)</option>
+              <option value="4.0">Elliptical light (4.0 MET)</option>
+              <option value="8.0">Assault bike / battle ropes (8.0 MET)</option>
+              <option value="6.5">Jump rope (6.5 MET)</option>
+            </optgroup>
+            <optgroup label="Other">
+              <option value="4.5">Circuit training (4.5 MET)</option>
+              <option value="5.8">Crossfit / HIIT (5.8 MET)</option>
+              <option value="2.5">Yoga / stretching (2.5 MET)</option>
+              <option value="3.0">Walking fast (3.0 MET)</option>
+            </optgroup>
+          </select>
+        </div>
+        <button type="button" onclick="calcBurned()" class="btn-accent w-100 mb-3">
+          <i class="bi bi-calculator"></i> Calculate
+        </button>
+        <div id="burnResult" class="text-center" style="display:none">
+          <div style="font-size:2.5rem;font-weight:800;color:var(--crimson)" id="burnValue"></div>
+          <div class="muted">kcal burned</div>
+          <div class="muted small mt-1" id="burnBreakdown"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TDEE / Daily Needs -->
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-person-fill text-accent"></i> Daily Calorie Needs (TDEE)</span></div>
+      <div class="p-3">
+        <p class="muted small mb-3">Total Daily Energy Expenditure using Mifflin-St Jeor formula.</p>
+        <div class="form-grid-2 mb-3">
+          <div class="form-group">
+            <label>Weight (kg)</label>
+            <input type="number" id="tdeeWeight" class="form-input" value="{{ user.current_weight or 70 }}" step="0.5">
+          </div>
+          <div class="form-group">
+            <label>Height (cm)</label>
+            <input type="number" id="tdeeHeight" class="form-input" value="170" step="1">
+          </div>
+          <div class="form-group">
+            <label>Age (years)</label>
+            <input type="number" id="tdeeAge" class="form-input" value="{{ user.age or 25 }}" step="1">
+          </div>
+          <div class="form-group">
+            <label>Gender</label>
+            <select id="tdeeGender" class="form-input">
+              <option value="male" {% if user.gender == 'Male' %}selected{% endif %}>Male</option>
+              <option value="female" {% if user.gender == 'Female' %}selected{% endif %}>Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group mb-3">
+          <label>Activity Level</label>
+          <select id="tdeeActivity" class="form-input">
+            <option value="1.2">Sedentary (desk job, no exercise)</option>
+            <option value="1.375">Lightly active (1–3 days/week)</option>
+            <option value="1.55" selected>Moderately active (3–5 days/week)</option>
+            <option value="1.725">Very active (6–7 days/week)</option>
+            <option value="1.9">Extremely active (athlete / physical job)</option>
+          </select>
+        </div>
+        <button type="button" onclick="calcTDEE()" class="btn-accent w-100 mb-3">
+          <i class="bi bi-calculator"></i> Calculate TDEE
+        </button>
+        <div id="tdeeResult" style="display:none">
+          <div class="row g-2 text-center">
+            <div class="col-4">
+              <div style="font-size:1.6rem;font-weight:800;color:#4caf50" id="tdeeVal"></div>
+              <div class="muted" style="font-size:.75rem">Maintenance</div>
+            </div>
+            <div class="col-4">
+              <div style="font-size:1.6rem;font-weight:800;color:#f5a623" id="cuttingVal"></div>
+              <div class="muted" style="font-size:.75rem">Cutting (−500)</div>
+            </div>
+            <div class="col-4">
+              <div style="font-size:1.6rem;font-weight:800;color:#e94560" id="bulkingVal"></div>
+              <div class="muted" style="font-size:.75rem">Bulking (+300)</div>
+            </div>
+          </div>
+          <hr style="border-color:var(--border);margin:1rem 0">
+          <div class="muted small text-center" id="macroGuide"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Macro Reference -->
+    <div class="card-panel mt-3">
+      <div class="panel-header"><span><i class="bi bi-info-circle text-accent"></i> Macro Reference</span></div>
+      <div class="p-3">
+        <table class="data-table">
+          <thead><tr><th>Nutrient</th><th>Per gram</th><th>Daily Target</th></tr></thead>
+          <tbody>
+            <tr><td style="color:#e94560">Protein</td><td>4 kcal</td><td>1.6–2.2g × body weight (kg)</td></tr>
+            <tr><td style="color:#f5a623">Carbs</td><td>4 kcal</td><td>3–5g × body weight (kg)</td></tr>
+            <tr><td style="color:#4caf50">Fat</td><td>9 kcal</td><td>0.8–1.2g × body weight (kg)</td></tr>
+            <tr><td style="color:#2196f3">Water</td><td>—</td><td>35ml × body weight (kg)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function calcBurned() {
+  const w   = parseFloat(document.getElementById('weightKg').value) || 70;
+  const dur = parseFloat(document.getElementById('durationMin').value) || 60;
+  const met = parseFloat(document.getElementById('metSelect').value) || 5;
+  const kcal = Math.round(met * w * (dur / 60));
+  document.getElementById('burnValue').textContent = kcal;
+  document.getElementById('burnBreakdown').textContent =
+    `MET ${met} × ${w} kg × ${(dur/60).toFixed(2)} hr`;
+  document.getElementById('burnResult').style.display = 'block';
+}
+
+function calcTDEE() {
+  const w    = parseFloat(document.getElementById('tdeeWeight').value)   || 70;
+  const h    = parseFloat(document.getElementById('tdeeHeight').value)   || 170;
+  const age  = parseFloat(document.getElementById('tdeeAge').value)      || 25;
+  const gen  = document.getElementById('tdeeGender').value;
+  const act  = parseFloat(document.getElementById('tdeeActivity').value) || 1.55;
+
+  // Mifflin-St Jeor BMR
+  let bmr;
+  if (gen === 'male') {
+    bmr = 10 * w + 6.25 * h - 5 * age + 5;
+  } else {
+    bmr = 10 * w + 6.25 * h - 5 * age - 161;
+  }
+  const tdee = Math.round(bmr * act);
+
+  document.getElementById('tdeeVal').textContent    = tdee;
+  document.getElementById('cuttingVal').textContent = tdee - 500;
+  document.getElementById('bulkingVal').textContent = tdee + 300;
+
+  const prot = Math.round(w * 2.0);
+  const fat  = Math.round(w * 1.0);
+  const carb = Math.round((tdee - prot * 4 - fat * 9) / 4);
+  document.getElementById('macroGuide').textContent =
+    `Suggested macros (maintenance): ${prot}g protein · ${carb}g carbs · ${fat}g fat`;
+  document.getElementById('tdeeResult').style.display = 'block';
+}
+</script>
+{% endblock %}

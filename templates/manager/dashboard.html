@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Manager Dashboard — tarvos.fit{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Manager Dashboard</h2>
+    <p class="page-sub">Welcome, {{ user.name }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/manager/alerts" class="btn-outline position-relative">
+      <i class="bi bi-bell-fill"></i> Alerts
+      {% if danger_count > 0 %}
+      <span class="alert-badge danger">{{ danger_count }}</span>
+      {% elif warning_count > 0 %}
+      <span class="alert-badge warning">{{ warning_count }}</span>
+      {% endif %}
+    </a>
+    <a href="/manager/attendance" class="btn-accent">
+      <i class="bi bi-clock-history"></i> Live View
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid mb-4">
+  <div class="kpi-card blue">
+    <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ total_members }}</div>
+      <div class="kpi-label">Total Members</div>
+      <div class="kpi-sub">{{ active_members }} active</div>
+    </div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-icon"><i class="bi bi-door-open-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ currently_in|length }}</div>
+      <div class="kpi-label">In Gym Now</div>
+      <div class="kpi-sub">{{ today_visits }} visits today</div>
+    </div>
+  </div>
+  <div class="kpi-card gold">
+    <div class="kpi-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ expiring_soon }}</div>
+      <div class="kpi-label">Expiring Soon</div>
+      <div class="kpi-sub">Within 7 days</div>
+    </div>
+  </div>
+  <div class="kpi-card {% if overdue_payments > 0 %}red{% else %}green{% endif %}">
+    <div class="kpi-icon"><i class="bi bi-cash-coin"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ overdue_payments }}</div>
+      <div class="kpi-label">Overdue Payments</div>
+      <div class="kpi-sub">Needs follow-up</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Live: who's in gym -->
+  <div class="col-lg-5">
+    <div class="card-panel h-100">
+      <div class="panel-header">
+        <span><i class="bi bi-person-check-fill text-accent"></i> Currently In Gym</span>
+        <span class="badge-pill red">{{ currently_in|length }}</span>
+      </div>
+      {% if currently_in %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Type</th><th>Trainer</th></tr></thead>
+          <tbody>
+            {% for u in currently_in %}
+            <tr>
+              <td><strong>{{ u.name }}</strong></td>
+              <td><span class="badge-small">{{ u.role.replace('_',' ').title() }}</span></td>
+              <td class="muted">{{ u.trainer.name if u.trainer else '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted p-3 text-center"><i class="bi bi-door-closed"></i> No one checked in yet</p>
+      {% endif %}
+      <div class="p-3">
+        <a href="/manager/attendance" class="btn-outline btn-sm w-100">
+          <i class="bi bi-eye"></i> Full Attendance View
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Alerts -->
+  <div class="col-lg-7">
+    <div class="card-panel h-100">
+      <div class="panel-header">
+        <span><i class="bi bi-bell-fill text-accent"></i> Priority Alerts</span>
+        <a href="/manager/alerts" class="btn-outline btn-sm">View All</a>
+      </div>
+      {% if alerts %}
+      <div class="alert-list p-3">
+        {% for a in alerts[:8] %}
+        <div class="alert-item {{ a.severity }}">
+          <div class="alert-icon">
+            {% if a.type == 'membership_expiry' %}<i class="bi bi-credit-card-2-front-fill"></i>
+            {% elif a.type == 'payment_overdue' %}<i class="bi bi-currency-rupee"></i>
+            {% elif a.type == 'payment_due' %}<i class="bi bi-calendar-event"></i>
+            {% else %}<i class="bi bi-person-x-fill"></i>{% endif %}
+          </div>
+          <div class="alert-text">
+            <div>{{ a.msg }}</div>
+            {% if a.user %}
+            <div class="muted small">
+              <a href="/manager/members?search={{ a.user.name }}" style="color:inherit;text-decoration:underline">View member</a>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted p-3 text-center"><i class="bi bi-check-circle"></i> No active alerts</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Trainer Availability + Revenue -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-person-badge-fill text-accent"></i> Trainer Status</span></div>
+      {% if avail %}
+      <div class="p-3">
+        {% for a in avail %}
+        <div class="trainer-status-row">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-600">{{ a.trainer.name }}</span>
+            <span class="badge-small" style="background:{% if a.checked_in %}rgba(16,185,129,.15);color:#10b981{% else %}rgba(255,255,255,.06);color:var(--muted){% endif %}">
+              {% if a.checked_in %}<i class="bi bi-circle-fill" style="font-size:.5rem"></i> Present{% else %}Absent{% endif %}
+            </span>
+          </div>
+          <div class="d-flex justify-content-between muted small mb-2">
+            <span>{{ a.clients_in_gym }} client(s) in gym</span>
+            <span>{{ a.available_slots }} slot(s) free / {{ a.max_capacity }}</span>
+          </div>
+          <div style="background:var(--border);border-radius:4px;height:5px">
+            <div style="background:var(--crimson);width:{{ [a.clients_in_gym/a.max_capacity*100,100]|min|round }}%;height:5px;border-radius:4px;transition:width .3s"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted p-3">No trainers found.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-bar-chart-fill text-accent"></i> Monthly Revenue</span></div>
+      <div style="height:220px;padding:1rem"><canvas id="revenueChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<style>
+.alert-badge {
+  position: absolute; top: -6px; right: -6px;
+  min-width: 18px; height: 18px;
+  border-radius: 9px; font-size: .65rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 4px;
+}
+.alert-badge.danger  { background: var(--crimson); color: #fff; }
+.alert-badge.warning { background: var(--accent2); color: #000; }
+.alert-list { display: flex; flex-direction: column; gap: 8px; }
+.alert-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px; border-radius: 8px; border-left: 3px solid;
+}
+.alert-item.danger  { background: rgba(204,0,0,.08);  border-color: var(--crimson); }
+.alert-item.warning { background: rgba(245,158,11,.08); border-color: var(--accent2); }
+.alert-item.info    { background: rgba(59,130,246,.08); border-color: var(--blue); }
+.alert-icon { font-size: 1.1rem; margin-top: 1px; }
+.alert-item.danger  .alert-icon { color: var(--crimson); }
+.alert-item.warning .alert-icon { color: var(--accent2); }
+.alert-item.info    .alert-icon { color: var(--blue); }
+.trainer-status-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.trainer-status-row:last-child { border-bottom: none; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ revenue_chart.labels | tojson }},
+    datasets: [{
+      label: 'Revenue (₹)',
+      data: {{ revenue_chart.data | tojson }},
+      backgroundColor: 'rgba(204,0,0,0.7)',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { color: '#b8b0cc' } }, x: { ticks: { color: '#b8b0cc' } } }
+  }
+});
+</script>
+{% endblock %}

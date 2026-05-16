@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Payments — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h2 class="page-title">Payments</h2>
+</div>
+
+<!-- CSV Upload -->
+<div class="mb-3">
+  <form action="/owner/payments/upload" method="post" enctype="multipart/form-data" class="d-inline">
+    <label class="muted small">Import payments CSV:</label>
+    <input type="file" name="file" accept=".csv" required>
+    <button class="btn-sm">Upload</button>
+    <div class="muted small">CSV columns: phone, plan (optional), last_paid_date (YYYY-MM-DD, optional), amount (optional)</div>
+  </form>
+</div>
+
+<!-- Revenue Summary -->
+<div class="kpi-grid mb-4" style="grid-template-columns: repeat(3, 1fr);">
+  <div class="kpi-card green">
+    <div class="kpi-icon"><i class="bi bi-check-circle-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">₹{{ "{:,.0f}".format(total_revenue) }}</div>
+      <div class="kpi-label">Total Collected</div>
+    </div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-icon"><i class="bi bi-exclamation-circle-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">₹{{ "{:,.0f}".format(pending_total) }}</div>
+      <div class="kpi-label">Pending / Overdue</div>
+    </div>
+  </div>
+  <div class="kpi-card blue">
+    <div class="kpi-icon"><i class="bi bi-receipt"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ payments|length }}</div>
+      <div class="kpi-label">
+        {% if status_filter == 'all' %}All Payments{% else %}{{ status_filter.title() }}{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="filter-tabs mb-4">
+  <a href="/owner/payments?status_filter=all" class="filter-tab {% if status_filter == 'all' %}active{% endif %}">All</a>
+  <a href="/owner/payments?status_filter=pending" class="filter-tab {% if status_filter == 'pending' %}active{% endif %}">Pending</a>
+  <a href="/owner/payments?status_filter=overdue" class="filter-tab {% if status_filter == 'overdue' %}active{% endif %}">Overdue</a>
+  <a href="/owner/payments?status_filter=paid" class="filter-tab {% if status_filter == 'paid' %}active{% endif %}">Paid</a>
+</div>
+
+<div class="card-panel">
+  <div class="data-table">
+    <table>
+      <thead>
+        <tr><th>Member</th><th>Phone</th><th>Plan</th><th>Amount</th><th>Due Date</th><th>Paid Date</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>
+            <a href="/owner/members/{{ p.user.id }}" class="link fw-medium">{{ p.user.name }}</a>
+          </td>
+          <td class="muted">{{ p.user.phone }}</td>
+          <td class="muted">{{ p.membership.plan.title() if p.membership else '–' }}</td>
+          <td>₹{{ p.amount }}</td>
+          <td class="{{ 'text-danger' if p.status == 'overdue' else 'muted' }}">
+            {{ p.due_date.strftime('%d %b %Y') }}
+          </td>
+          <td class="muted">{{ p.paid_date.strftime('%d %b %Y') if p.paid_date else '–' }}</td>
+          <td>
+            <span class="badge-pill {{ 'green' if p.status == 'paid' else ('red' if p.status == 'overdue' else 'yellow') }}">
+              {{ p.status.title() }}
+            </span>
+          </td>
+          <td>
+            {% if p.status != 'paid' %}
+            <form action="/owner/payments/{{ p.id }}/mark-paid" method="POST" class="d-inline" onsubmit="return confirmMarkPaid(this);">
+              <button class="btn-xs success"><i class="bi bi-check-lg"></i> Mark Paid</button>
+            </form>
+            {% else %}
+            <span class="muted small">Collected</span>
+            {% endif %}
+            <!-- Edit button (hidden until clicked) -->
+            <button class="btn-xs muted" 
+              data-id="{{ p.id }}" data-amount="{{ p.amount }}" data-due="{{ p.due_date }}" data-status="{{ p.status }}" data-notes="{{ p.notes | e }}"
+              onclick="openEditFromBtn(this)">Edit</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty-state">No payment records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+<!-- Edit Payment Modal (hidden) -->
+<div id="edit-modal" class="modal" style="display:none;">
+  <div class="modal-content card-panel">
+    <h3>Edit Payment</h3>
+    <form id="edit-form" method="POST">
+      <input type="hidden" name="_" id="edit-pk">
+      <div>
+        <label>Amount (₹)</label>
+        <input type="number" step="0.01" name="amount" id="edit-amount">
+      </div>
+      <div>
+        <label>Due date</label>
+        <input type="date" name="due_date" id="edit-due">
+      </div>
+      <div>
+        <label>Notes</label>
+        <input type="text" name="notes" id="edit-notes">
+      </div>
+      <div>
+        <label>Status</label>
+        <select name="status" id="edit-status">
+          <option value="pending">Pending</option>
+          <option value="overdue">Overdue</option>
+          <option value="paid">Paid</option>
+        </select>
+      </div>
+      <div style="margin-top:0.75rem;">
+        <button type="button" onclick="submitEdit()" class="btn-sm">Save changes</button>
+        <button type="button" onclick="closeEdit()" class="btn-sm muted">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function confirmMarkPaid(form){
+  return confirm('Mark this payment as paid? This will create the next period payment for recurring plans. Proceed?');
+}
+
+function openEditFromBtn(btn){
+  var id = btn.dataset.id;
+  var amount = btn.dataset.amount;
+  var due = btn.dataset.due;
+  var status = btn.dataset.status;
+  var notes = btn.dataset.notes || '';
+  document.getElementById('edit-pk').value = id;
+  document.getElementById('edit-amount').value = amount;
+  // due may be a python date object string; try to extract YYYY-MM-DD
+  if(due && due.length>=10){
+    document.getElementById('edit-due').value = due.substring(0,10);
+  } else {
+    document.getElementById('edit-due').value = '';
+  }
+  document.getElementById('edit-status').value = status;
+  document.getElementById('edit-notes').value = notes;
+  document.getElementById('edit-form').action = '/owner/payments/' + id + '/edit';
+  document.getElementById('edit-modal').style.display = 'block';
+}
+
+function closeEdit(){
+  document.getElementById('edit-modal').style.display = 'none';
+}
+
+function submitEdit(){
+  var status = document.getElementById('edit-status').value;
+  if(status === 'pending'){
+    // If user is changing a paid payment back to pending, require confirmation
+    var current = document.querySelector("button[data-id='" + document.getElementById('edit-pk').value + "']");
+    if(current){
+      var wasPaid = current.dataset.status === 'paid';
+      if(wasPaid){
+        if(!confirm('You are about to set a paid payment back to pending. This will clear the paid date. Confirm?')){
+          return;
+        }
+      }
+    }
+  }
+  document.getElementById('edit-form').submit();
+}
+</script>

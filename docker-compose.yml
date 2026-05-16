@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    container_name: gymtrack_app
+    ports:
+      - "8000:8000"
+    volumes:
+      - gym_data:/data
+    restart: unless-stopped
+
+volumes:
+  gym_data:

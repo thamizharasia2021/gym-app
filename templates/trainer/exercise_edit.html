@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Edit Exercise{% endblock %}
+{% block content %}
+
+<datalist id="ex-list">
+  {% for name in exercise_library %}<option value="{{ name }}">{% endfor %}
+</datalist>
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Edit Exercise</h2>
+    <p class="page-sub">{{ ex.exercise_name }}</p>
+  </div>
+  <a href="/trainer/clients/{{ ex.client_id }}/workout" class="btn-outline">
+    <i class="bi bi-arrow-left"></i> Back to Plan
+  </a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-pencil-fill text-accent"></i> Exercise Details</span></div>
+      <form method="POST" action="/trainer/workout/exercise/{{ ex.id }}/edit" class="p-3">
+        <div class="form-group mb-3">
+          <label>Day *</label>
+          <select name="day_label" class="form-input" required>
+            {% for i in range(1, 11) %}
+            <option value="Day {{ i }}" {{ 'selected' if ex.day_label == 'Day ' ~ i }}>Day {{ i }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group mb-3">
+          <label>Day Focus <span class="muted small">(e.g. Chest &amp; Triceps)</span></label>
+          <input type="text" name="day_focus" class="form-input"
+                 value="{{ ex.day_focus or '' }}" placeholder="Upper Body…">
+        </div>
+        <div class="form-group mb-3">
+          <label>Exercise Name *</label>
+          <input type="text" name="exercise_name" class="form-input" required
+                 value="{{ ex.exercise_name }}" list="ex-list" autocomplete="off">
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group mb-3">
+            <label>Sets</label>
+            <input type="number" name="sets" class="form-input"
+                   value="{{ ex.sets or '' }}" min="1" max="20" placeholder="4">
+          </div>
+          <div class="form-group mb-3">
+            <label>Reps</label>
+            <input type="text" name="reps" class="form-input"
+                   value="{{ ex.reps or '' }}" placeholder="12-15">
+          </div>
+          <div class="form-group mb-3">
+            <label>Weight</label>
+            <input type="text" name="weight_prescribed" class="form-input"
+                   value="{{ ex.weight_prescribed or '' }}" placeholder="20 kg">
+          </div>
+          <div class="form-group mb-3">
+            <label>Rest (sec)</label>
+            <input type="number" name="rest_seconds" class="form-input"
+                   value="{{ ex.rest_seconds or '' }}" min="0" placeholder="60">
+          </div>
+        </div>
+        <div class="form-group mb-4">
+          <label>Notes</label>
+          <input type="text" name="notes" class="form-input"
+                 value="{{ ex.notes or '' }}" placeholder="Keep elbows tucked…">
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn-accent flex-fill"><i class="bi bi-check-lg"></i> Save Changes</button>
+          <a href="/trainer/clients/{{ ex.client_id }}/workout" class="btn-outline flex-fill text-center">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

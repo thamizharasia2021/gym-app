@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Clients — GymTrack{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0">Clients</h4>
+  <a href="{{ url_for('new_client') }}" class="btn btn-primary">
+    <i class="bi bi-person-plus-fill"></i> Add Client
+  </a>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form method="GET" class="d-flex gap-2">
+      <input type="text" name="search" class="form-control" placeholder="Search by name or email..." value="{{ search }}">
+      <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+      {% if search %}<a href="{{ url_for('clients') }}" class="btn btn-outline-danger"><i class="bi bi-x"></i></a>{% endif %}
+    </form>
+  </div>
+</div>
+
+{% if clients %}
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Membership</th>
+            <th>Expires</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for client in clients %}
+          <tr>
+            <td>
+              <a href="{{ url_for('client_detail', client_id=client.id) }}" class="text-decoration-none fw-medium">
+                {{ client.name }}
+              </a>
+              {% if client.is_checked_in %}
+                <span class="badge bg-success ms-1"><i class="bi bi-dot"></i>In Gym</span>
+              {% endif %}
+            </td>
+            <td class="text-muted">{{ client.email }}</td>
+            <td class="text-muted">{{ client.phone }}</td>
+            <td><span class="badge bg-secondary">{{ client.membership_type }}</span></td>
+            <td>{{ client.membership_end.strftime('%d %b %Y') }}</td>
+            <td>
+              {% if client.is_active %}
+                <span class="badge bg-success">Active</span>
+              {% else %}
+                <span class="badge bg-danger">Expired</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if client.is_checked_in %}
+                <form action="{{ url_for('check_out', client_id=client.id) }}" method="POST" class="d-inline">
+                  <button class="btn btn-sm btn-outline-danger">Check Out</button>
+                </form>
+              {% elif client.is_active %}
+                <form action="{{ url_for('check_in', client_id=client.id) }}" method="POST" class="d-inline">
+                  <button class="btn btn-sm btn-outline-success">Check In</button>
+                </form>
+              {% endif %}
+              <a href="{{ url_for('edit_client', client_id=client.id) }}" class="btn btn-sm btn-outline-secondary ms-1">
+                <i class="bi bi-pencil"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-person-x fs-1"></i>
+  <p class="mt-2">No clients found. <a href="{{ url_for('new_client') }}">Add one now.</a></p>
+</div>
+{% endif %}
+{% endblock %}

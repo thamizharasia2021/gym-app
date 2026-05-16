@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}My Attendance{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">My Attendance</h2>
+    <p class="page-sub">Check in/out and manage your clients' attendance (IST)</p>
+  </div>
+</div>
+
+{% if msg %}
+<div class="alert-info mb-3" style="background:#e8f5e9;border-left:4px solid #4caf50;padding:.75rem 1rem;border-radius:6px;">
+  <i class="bi bi-check-circle-fill" style="color:#4caf50"></i> {{ msg | replace('+', ' ') }}
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Trainer own check-in/out -->
+  <div class="col-md-5">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-person-check-fill text-accent"></i> My Status Today</span></div>
+      <div class="p-3">
+        {% if open_session %}
+        <div class="mb-3 p-3" style="background:#e8f5e9;border-radius:8px;text-align:center">
+          <i class="bi bi-circle-fill" style="color:#4caf50;font-size:.7rem"></i>
+          <strong> Currently In Gym</strong><br>
+          <span class="muted small">Since {{ open_session.check_in | ist }}</span>
+        </div>
+        <form method="POST" action="/trainer/checkout">
+          <button type="submit" class="btn-accent w-100"><i class="bi bi-box-arrow-right"></i> Check Out Now</button>
+        </form>
+        {% else %}
+        <div class="mb-3 p-3" style="background:#f5f5f5;border-radius:8px;text-align:center">
+          <i class="bi bi-circle" style="color:#999;font-size:.7rem"></i>
+          <strong> Not Checked In</strong>
+        </div>
+        <form method="POST" action="/trainer/checkin">
+          <button type="submit" class="btn-accent w-100"><i class="bi bi-box-arrow-in-right"></i> Check In Now</button>
+        </form>
+        {% endif %}
+
+        {% if my_sessions %}
+        <div class="mt-3">
+          <div class="muted small mb-2">Today's Sessions</div>
+          {% for s in my_sessions %}
+          <div class="exercise-row">
+            <div class="exercise-body">
+              <div class="muted small">
+                <i class="bi bi-arrow-right-circle-fill" style="color:#4caf50"></i>
+                {{ s.check_in | ist }}
+                {% if s.check_out %}
+                → <i class="bi bi-arrow-left-circle-fill" style="color:#f44336"></i>
+                {{ s.check_out | ist }}
+                ({{ s.duration }})
+                {% else %}
+                <span style="color:#4caf50"> — In progress</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Clients currently in gym + manual check-in -->
+  <div class="col-md-7">
+    <div class="card-panel mb-3">
+      <div class="panel-header">
+        <span><i class="bi bi-people-fill text-accent"></i> My Clients in Gym Now</span>
+        <span class="badge-small">{{ clients_in|length }}</span>
+      </div>
+      {% if clients_in %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Member</th><th>Checked In At</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for att in clients_in %}
+            <tr>
+              <td><strong>{{ att.user.name }}</strong></td>
+              <td>{{ att.check_in | ist }}</td>
+              <td>
+                <form method="POST" action="/trainer/clients/{{ att.user_id }}/manual-checkout" class="d-inline">
+                  <button type="submit" class="btn-xs danger"><i class="bi bi-box-arrow-right"></i> Check Out</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted p-3">None of your clients are currently checked in.</p>
+      {% endif %}
+    </div>
+
+    <!-- Manual check-in panel -->
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-pencil-fill text-accent"></i> Manual Check-in (Forgot to Check In)</span></div>
+      <div class="p-3">
+        <p class="muted small mb-3">Use this if a client forgot to check in. Default is 1 hour ago. Enter IST time.</p>
+        {% for client in user.clients %}
+        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+          <span style="flex:1;min-width:120px;font-size:.9rem">{{ client.name }}</span>
+          <form method="POST" action="/trainer/clients/{{ client.id }}/manual-checkin" class="d-flex gap-1">
+            <input type="time" name="checkin_time" class="form-input" style="width:110px"
+                   placeholder="HH:MM (IST)">
+            <button type="submit" class="btn-xs"><i class="bi bi-box-arrow-in-right"></i> Check In</button>
+          </form>
+        </div>
+        {% endfor %}
+        {% if not user.clients %}
+        <p class="muted small">No clients assigned yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

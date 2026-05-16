@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Managers — tarvos.fit{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Managers</h2>
+    <p class="page-sub">{{ managers|length }} manager(s) on staff</p>
+  </div>
+  <a href="/owner/managers/new" class="btn-accent">
+    <i class="bi bi-shield-plus"></i> Add Manager
+  </a>
+</div>
+
+{% if managers %}
+<div class="card-panel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in managers %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="mini-avatar" style="background:linear-gradient(135deg,#1e3a5f,#3b82f6)">
+                {{ m.name[0].upper() }}
+              </div>
+              <strong>{{ m.name }}</strong>
+            </div>
+          </td>
+          <td class="muted">{{ m.phone }}</td>
+          <td>
+            <span class="badge-small" style="background:{% if m.is_active %}rgba(16,185,129,.12);color:#10b981{% else %}rgba(255,255,255,.06);color:var(--muted){% endif %}">
+              {% if m.is_active %}Active{% else %}Deactivated{% endif %}
+            </span>
+          </td>
+          <td class="muted small">{{ m.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            {% if m.is_active %}
+            <form method="POST" action="/owner/managers/{{ m.id }}/delete"
+                  onsubmit="return confirm('Deactivate {{ m.name }}?')">
+              <button class="btn-outline btn-sm" style="color:var(--crimson)">
+                <i class="bi bi-person-x"></i> Deactivate
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card-panel text-center p-5">
+  <i class="bi bi-shield-exclamation" style="font-size:3rem;color:var(--muted)"></i>
+  <h4 class="mt-3">No Managers Yet</h4>
+  <p class="muted">Add a manager to delegate attendance and member monitoring.</p>
+  <a href="/owner/managers/new" class="btn-accent mt-2">
+    <i class="bi bi-shield-plus"></i> Add First Manager
+  </a>
+</div>
+{% endif %}
+
+<style>
+.mini-avatar {
+  width:32px;height:32px;border-radius:50%;
+  color:#fff;font-weight:700;font-size:.85rem;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  background:linear-gradient(135deg,var(--crimson-dim),var(--crimson));
+}
+</style>
+{% endblock %}

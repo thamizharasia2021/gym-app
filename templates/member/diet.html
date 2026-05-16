@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Diet Log — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title"><i class="bi bi-egg-fried text-accent"></i> Diet Log</h2>
+    <p class="page-sub">{{ user.name }}
+      {% if user.is_premium %}<span class="badge-small" style="background:#ffd700;color:#333">★ Premium</span>{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if msg %}
+<div class="alert-flash success"><i class="bi bi-check-circle-fill"></i> {{ msg.replace('+', ' ') }}</div>
+{% endif %}
+
+{% if not user.is_premium %}
+<!-- Premium gate -->
+<div class="card-panel" style="border:2px dashed #ffd700;background:linear-gradient(135deg,#fffbea10,#07060c)">
+  <div class="panel-header" style="border-bottom:none">
+    <span><i class="bi bi-stars" style="color:#ffd700"></i> Diet Tracking — Premium Feature</span>
+    <span class="badge-small" style="background:#ffd700;color:#333">₹200/month</span>
+  </div>
+  <div class="p-4 text-center">
+    <p style="font-size:1.05rem;font-weight:600">Track your daily nutrition to fuel better workouts</p>
+    <ul class="list-unstyled muted mb-4" style="display:inline-block;text-align:left">
+      <li><i class="bi bi-check-circle-fill" style="color:#4caf50"></i> Daily macros — protein, carbs, fat, calories</li>
+      <li><i class="bi bi-check-circle-fill" style="color:#4caf50"></i> Water intake tracking</li>
+      <li><i class="bi bi-check-circle-fill" style="color:#4caf50"></i> Meal-by-meal breakdown</li>
+      <li><i class="bi bi-check-circle-fill" style="color:#4caf50"></i> 14-day calorie trend chart</li>
+    </ul>
+    <form method="POST" action="/member/subscribe-premium"
+          onsubmit="return confirm('Activate Premium for ₹200/month?')">
+      <button type="submit" class="btn-accent" style="background:#ffd700;color:#333;border:none;font-weight:700">
+        <i class="bi bi-stars"></i> Go Premium — ₹200/month
+      </button>
+    </form>
+  </div>
+</div>
+{% else %}
+
+<div class="row g-4">
+  <!-- Log Form -->
+  <div class="col-lg-4">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-plus-circle-fill text-accent"></i> Add Entry</span></div>
+      <form action="/member/diet/log" method="POST" class="p-3">
+        <div class="form-group mb-2">
+          <label>Date</label>
+          <input type="date" name="diet_date" class="form-input" value="{{ today }}" required>
+        </div>
+        <div class="form-group mb-2">
+          <label>Meal Type</label>
+          <select name="meal_type" class="form-input">
+            <option value="breakfast">🌅 Breakfast</option>
+            <option value="lunch">☀️ Lunch</option>
+            <option value="dinner">🌙 Dinner</option>
+            <option value="snack">🥪 Snack</option>
+            <option value="general" selected>📋 General / All Day</option>
+          </select>
+        </div>
+        <div class="form-grid-2 mb-2">
+          <div class="form-group">
+            <label>Protein (g)</label>
+            <input type="number" name="protein_g" class="form-input" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>Carbs (g)</label>
+            <input type="number" name="carbs_g" class="form-input" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>Fat (g)</label>
+            <input type="number" name="fat_g" class="form-input" step="0.1" min="0" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>Calories</label>
+            <input type="number" name="calories" class="form-input" min="0" placeholder="0"
+                   id="calInput">
+          </div>
+        </div>
+        <div class="form-group mb-2">
+          <label>Water (ml)</label>
+          <input type="number" name="water_ml" class="form-input" min="0" placeholder="0">
+        </div>
+        <div class="form-group mb-3">
+          <label>Notes</label>
+          <input type="text" name="notes" class="form-input" placeholder="e.g. Chicken rice bowl">
+        </div>
+        <button type="submit" class="btn-accent w-100"><i class="bi bi-check-lg"></i> Log Entry</button>
+      </form>
+    </div>
+
+    <!-- Today's Summary -->
+    {% if daily_list %}
+    {% set today_entry = daily_list[0] %}
+    {% if today_entry[0] == today %}
+    {% set tv = today_entry[1] %}
+    <div class="card-panel mt-3" style="border-left:3px solid var(--crimson)">
+      <div class="panel-header"><span>Today's Totals</span></div>
+      <div class="p-3">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="muted small">Calories</span>
+          <span style="color:#f5a623;font-weight:700">{{ tv.calories|round|int }} kcal</span>
+        </div>
+        <!-- Macro bars -->
+        <div class="mb-2">
+          <div class="d-flex justify-content-between muted" style="font-size:.75rem"><span>Protein</span><span style="color:#e94560">{{ tv.protein|round|int }}g</span></div>
+          <div style="background:var(--border);border-radius:4px;height:6px;margin-top:3px">
+            <div style="background:#e94560;height:6px;border-radius:4px;width:{{ [100,(tv.protein/150*100)|int]|min }}%"></div>
+          </div>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between muted" style="font-size:.75rem"><span>Carbs</span><span style="color:#f5a623">{{ tv.carbs|round|int }}g</span></div>
+          <div style="background:var(--border);border-radius:4px;height:6px;margin-top:3px">
+            <div style="background:#f5a623;height:6px;border-radius:4px;width:{{ [100,(tv.carbs/300*100)|int]|min }}%"></div>
+          </div>
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between muted" style="font-size:.75rem"><span>Fat</span><span style="color:#4caf50">{{ tv.fat|round|int }}g</span></div>
+          <div style="background:var(--border);border-radius:4px;height:6px;margin-top:3px">
+            <div style="background:#4caf50;height:6px;border-radius:4px;width:{{ [100,(tv.fat/80*100)|int]|min }}%"></div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between muted small mt-2">
+          <span>Water</span>
+          <span style="color:#2196f3">{{ (tv.water/1000)|round(1) }} L</span>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+
+  <!-- Chart + Log Table -->
+  <div class="col-lg-8">
+    <!-- Calorie trend chart -->
+    {% if calorie_labels %}
+    <div class="card-panel mb-4">
+      <div class="panel-header"><span><i class="bi bi-fire text-accent"></i> Calorie Trend (14 Days)</span></div>
+      <div class="chart-wrap"><canvas id="calChart"></canvas></div>
+    </div>
+    {% endif %}
+
+    <!-- 14-day daily summary -->
+    {% if daily_list %}
+    <div class="card-panel mb-3">
+      <div class="panel-header"><span><i class="bi bi-table text-accent"></i> Daily Summary</span></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Date</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th><th>Water</th></tr>
+          </thead>
+          <tbody>
+            {% for d, v in daily_list %}
+            <tr>
+              <td>{{ d }}</td>
+              <td style="color:#f5a623;font-weight:600">{{ v.calories|round|int }}</td>
+              <td><span style="color:#e94560">{{ v.protein|round|int }}g</span></td>
+              <td><span style="color:#f5a623">{{ v.carbs|round|int }}g</span></td>
+              <td><span style="color:#4caf50">{{ v.fat|round|int }}g</span></td>
+              <td class="muted">{{ (v.water/1000)|round(1) }}L</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent entries -->
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-list-ul text-accent"></i> Recent Entries</span></div>
+      {% if logs %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Date</th><th>Meal</th><th>Kcal</th><th>P</th><th>C</th><th>F</th><th>Notes</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for lg in logs %}
+            <tr>
+              <td class="muted">{{ lg.date }}</td>
+              <td><span class="badge-pill {% if lg.meal_type=='breakfast' %}blue{% elif lg.meal_type=='lunch' %}green{% elif lg.meal_type=='dinner' %}gold{% else %}{% endif %}">
+                {{ lg.meal_type.title() }}</span></td>
+              <td style="color:#f5a623">{{ lg.calories|int if lg.calories else '—' }}</td>
+              <td style="color:#e94560">{{ lg.protein_g|round(1) if lg.protein_g else '—' }}</td>
+              <td style="color:#f5a623">{{ lg.carbs_g|round(1) if lg.carbs_g else '—' }}</td>
+              <td style="color:#4caf50">{{ lg.fat_g|round(1) if lg.fat_g else '—' }}</td>
+              <td class="muted small">{{ lg.notes or '' }}</td>
+              <td>
+                <form action="/member/diet/{{ lg.id }}/delete" method="POST"
+                      onsubmit="return confirm('Delete this entry?')">
+                  <button class="btn-xs danger">Del</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><p>No diet entries yet. Add your first meal above.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+{% if user.is_premium and calorie_labels %}
+<script>
+const calLabels = {{ calorie_labels | tojson }};
+const calData   = {{ calorie_data   | tojson }};
+new Chart(document.getElementById('calChart'), {
+  type: 'bar',
+  data: {
+    labels: calLabels,
+    datasets: [{ label: 'Calories (kcal)', data: calData,
+      backgroundColor: 'rgba(245,166,35,0.7)', borderColor: '#f5a623', borderRadius: 6 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#aab'}}},
+    scales:{x:{ticks:{color:'#aab'},grid:{color:'#2a2a3a'}},
+            y:{beginAtZero:true,ticks:{color:'#aab'},grid:{color:'#2a2a3a'}}} }
+});
+</script>
+{% endif %}
+{% endblock %}

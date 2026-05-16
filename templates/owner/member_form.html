@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Add Member — tarvos.fit{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Register New Member</h2>
+    <p class="page-sub">Fill in the details below</p>
+  </div>
+  <a href="/owner/members" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card-panel">
+      <form method="POST" action="/owner/members/new">
+
+        <!-- Personal Details -->
+        <h6 class="section-label mb-3"><i class="bi bi-person-fill text-accent"></i> Personal Details</h6>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Full Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-input" required placeholder="e.g. Priya Sharma">
+          </div>
+          <div class="form-group">
+            <label>Phone Number <span class="text-danger">*</span></label>
+            <input type="text" name="phone" class="form-input" required placeholder="9876543210"
+                   pattern="[0-9]{10,15}">
+          </div>
+          <div class="form-group">
+            <label>Email (optional)</label>
+            <input type="email" name="email" class="form-input" placeholder="member@email.com">
+          </div>
+          <div class="form-group">
+            <label>Password <span class="text-danger">*</span></label>
+            <input type="password" name="password" class="form-input" required placeholder="Set a login password">
+          </div>
+          <div class="form-group">
+            <label>Age</label>
+            <input type="number" name="age" class="form-input" placeholder="25" min="10" max="100">
+          </div>
+          <div class="form-group">
+            <label>Gender</label>
+            <select name="gender" class="form-input">
+              <option value="">— Select —</option>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2 mt-3">
+          <div class="form-group">
+            <label>Member Type <span class="text-danger">*</span></label>
+            <select name="role" class="form-input" required>
+              <option value="member">Regular Member</option>
+              <option value="pt_client">PT Client (Personal Training)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Assign Trainer (optional)</label>
+            <select name="trainer_id" class="form-input">
+              <option value="">— No trainer —</option>
+              {% for t in trainers %}
+              <option value="{{ t.id }}">{{ t.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+        <h6 class="section-label mb-3"><i class="bi bi-card-checklist text-accent"></i> Membership Details</h6>
+
+        <!-- Plan selector with offer badges -->
+        <div class="plan-grid mb-3" id="planGrid">
+          {% for code, info in plans.items() %}
+          <label class="plan-card {% if info.offer %}plan-offer{% endif %}" id="plan-label-{{ code }}">
+            <input type="radio" name="plan" value="{{ code }}"
+                   onchange="onPlanChange('{{ code }}', {{ info.default_fee }})"
+                   {% if loop.first %}checked{% endif %} style="display:none">
+            {% if info.offer %}
+            <span class="offer-badge">OFFER</span>
+            {% endif %}
+            <div class="plan-name">{{ info.label }}</div>
+            <div class="plan-fee">₹{{ "{:,}".format(info.default_fee) }}</div>
+            <div class="plan-days">{{ info.days }} days</div>
+          </label>
+          {% endfor %}
+        </div>
+
+        <div class="form-grid-2 mt-3">
+          <div class="form-group">
+            <label>Fee Amount (₹) <span class="text-danger">*</span></label>
+            <input type="number" name="fee_amount" id="feeInput" class="form-input" required
+                   placeholder="1500" step="100" min="0"
+                   value="{{ plans['1m']['default_fee'] }}">
+          </div>
+          <div class="form-group">
+            <label>Joining Date <span class="text-danger">*</span></label>
+            <input type="date" name="joining_date" class="form-input" required value="{{ today }}">
+          </div>
+        </div>
+
+        <div class="form-actions mt-4">
+          <button type="submit" class="btn-accent px-5">
+            <i class="bi bi-check-lg"></i> Register Member
+          </button>
+          <a href="/owner/members" class="btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+.plan-card {
+  position: relative;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  background: var(--card2);
+}
+.plan-card:hover { border-color: var(--crimson-dim); }
+.plan-card.selected { border-color: var(--crimson); background: rgba(204,0,0,.08); }
+.plan-offer { border-color: rgba(245,158,11,.4); }
+.plan-offer.selected { border-color: var(--accent2); background: rgba(245,158,11,.07); }
+.offer-badge {
+  position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+  background: var(--accent2); color: #000;
+  font-size: .6rem; font-weight: 800; letter-spacing: 1px;
+  padding: 2px 8px; border-radius: 20px;
+}
+.plan-name { font-weight: 700; font-size: .85rem; margin-bottom: 4px; }
+.plan-fee  { color: var(--accent); font-size: 1rem; font-weight: 700; }
+.plan-days { color: var(--muted); font-size: .75rem; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+const plans = {{ plans | tojson }};
+
+function onPlanChange(code, fee) {
+  document.getElementById('feeInput').value = fee;
+  document.querySelectorAll('.plan-card').forEach(el => el.classList.remove('selected'));
+  const lbl = document.getElementById('plan-label-' + code);
+  if (lbl) lbl.classList.add('selected');
+}
+
+// Select first plan on load
+const first = document.querySelector('input[name="plan"]');
+if (first) {
+  onPlanChange(first.value, document.getElementById('feeInput').value);
+}
+</script>
+{% endblock %}

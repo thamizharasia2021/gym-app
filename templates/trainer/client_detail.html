@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }} — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">{{ client.name }}</h2>
+    <p class="page-sub">Client Profile</p>
+  </div>
+  <a href="/trainer/clients" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="row g-4">
+  <!-- Left -->
+  <div class="col-md-4">
+    <div class="card-panel text-center pb-3">
+      <div class="big-avatar">{{ client.name[0].upper() }}</div>
+      <h4 class="mt-3 fw-bold">{{ client.name }}</h4>
+      <p class="muted">{{ client.phone }}</p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap mt-2">
+        <span class="type-badge {{ 'pt' if client.role == 'pt_client' else 'member' }}">
+          {{ 'PT Client' if client.role == 'pt_client' else 'Member' }}
+        </span>
+        <span class="risk-badge {{ risk.level|lower }}">{{ risk.level }} Risk</span>
+        {% if client.is_checked_in %}<span class="badge-pill green">In Gym</span>{% endif %}
+      </div>
+      <div class="info-grid mt-4">
+        <div class="info-item"><div class="info-val">{{ client.age or '–' }}</div><div class="info-key">Age</div></div>
+        <div class="info-item"><div class="info-val">{{ client.current_weight|string + ' kg' if client.current_weight else '–' }}</div><div class="info-key">Weight</div></div>
+        <div class="info-item"><div class="info-val">{{ risk.monthly_visits }}</div><div class="info-key">Visits/mo</div></div>
+      </div>
+    </div>
+
+    <!-- Membership -->
+    {% set mem = client.active_membership %}
+    <div class="card-panel mt-3">
+      <div class="panel-header"><span><i class="bi bi-credit-card-fill text-accent"></i> Membership</span></div>
+      {% if mem %}
+      <div class="info-rows">
+        <div class="info-row"><span>Plan</span><span>{{ mem.plan.title() }}</span></div>
+        <div class="info-row"><span>Fee</span><span>₹{{ mem.fee_amount }}</span></div>
+        <div class="info-row"><span>Days Left</span>
+          <span class="{{ 'text-danger fw-bold' if mem.days_remaining < 7 else '' }}">{{ mem.days_remaining }} days</span>
+        </div>
+      </div>
+      {% else %}<p class="muted text-center py-2">No active membership</p>{% endif %}
+    </div>
+
+    <!-- Actions -->
+    <div class="card-panel mt-3">
+      <div class="d-flex flex-column gap-2 p-2">
+        {% if client.is_checked_in %}
+          <form action="/trainer/clients/{{ client.id }}/checkout" method="POST">
+            <button class="btn-danger w-100"><i class="bi bi-box-arrow-right"></i> Check Out</button>
+          </form>
+        {% else %}
+          <form action="/trainer/clients/{{ client.id }}/checkin" method="POST">
+            <button class="btn-success w-100"><i class="bi bi-box-arrow-in-right"></i> Check In</button>
+          </form>
+        {% endif %}
+        <a href="/trainer/clients/{{ client.id }}/workout" class="btn-outline text-center">
+          <i class="bi bi-calendar2-week-fill"></i> Manage Workout Plan
+        </a>
+        <a href="/trainer/clients/{{ client.id }}/session/new" class="btn-outline text-center">
+          <i class="bi bi-pen-fill"></i> Sign Off Session
+        </a>
+        <a href="/trainer/clients/{{ client.id }}/diet" class="btn-outline text-center">
+          <i class="bi bi-egg-fried"></i> Diet Log
+        </a>
+      </div>
+    </div>
+
+    <!-- Health Note -->
+    <div class="card-panel mt-3">
+      <div class="panel-header"><span><i class="bi bi-heart-pulse-fill text-accent"></i> Health / Injury Notes</span></div>
+      {% if client.health_note and client.health_note.notes %}
+      <div class="p-2 muted small" style="background:rgba(245,166,35,.06);border-radius:6px;margin:8px">
+        {{ client.health_note.notes }}
+        <div class="muted" style="font-size:.7rem;margin-top:4px">
+          Updated {{ client.health_note.updated_at | ist_date if client.health_note.updated_at else '' }}
+        </div>
+      </div>
+      {% endif %}
+      <form action="/trainer/clients/{{ client.id }}/health-note" method="POST" class="p-2">
+        <textarea name="notes" class="form-input" rows="3"
+                  placeholder="e.g. Lower back injury — avoid deadlifts. Cleared for cardio.">{{ client.health_note.notes if client.health_note else '' }}</textarea>
+        <button type="submit" class="btn-xs mt-2 w-100"><i class="bi bi-check-lg"></i> Save Note</button>
+      </form>
+    </div>
+
+    <!-- Manual check-in (for forgotten check-ins) -->
+    <div class="card-panel mt-3">
+      <div class="panel-header"><span><i class="bi bi-pencil-fill text-accent"></i> Manual Check-in</span></div>
+      <form method="POST" action="/trainer/clients/{{ client.id }}/manual-checkin" class="p-2">
+        <label class="muted small">Enter IST time (leave blank = 1hr ago)</label>
+        <div class="d-flex gap-2 mt-1">
+          <input type="time" name="checkin_time" class="form-input">
+          <button type="submit" class="btn-xs"><i class="bi bi-box-arrow-in-right"></i> Check In</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Log Weight -->
+    <div class="card-panel mt-3">
+      <div class="panel-header"><span><i class="bi bi-activity text-accent"></i> Log Weight</span></div>
+      <form action="/trainer/clients/{{ client.id }}/log-weight" method="POST" class="p-2">
+        <div class="form-group mb-2">
+          <input type="number" name="weight" class="form-input" placeholder="Weight in kg" step="0.1" min="20" max="300" required>
+        </div>
+        <div class="form-group mb-2">
+          <input type="text" name="notes" class="form-input" placeholder="Notes (optional)">
+        </div>
+        <button type="submit" class="btn-accent w-100"><i class="bi bi-check-lg"></i> Log</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right -->
+  <div class="col-md-8">
+    <!-- Weight Progress -->
+    <div class="card-panel mb-4">
+      <div class="panel-header"><span><i class="bi bi-activity text-accent"></i> Weight Progress</span></div>
+      {% if weight_data.labels %}
+      <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
+      {% else %}<div class="empty-state"><p>No weight logs yet.</p></div>{% endif %}
+    </div>
+
+    <!-- Recent Sessions -->
+    {% if client.sessions %}
+    <div class="card-panel mb-4">
+      <div class="panel-header">
+        <span><i class="bi bi-clipboard-check-fill text-accent"></i> Recent Sessions</span>
+        <a href="/trainer/clients/{{ client.id }}/session/new" class="panel-link">New Session</a>
+      </div>
+      <div class="data-table">
+        <table>
+          <thead><tr><th>Date</th><th>Duration</th><th>Volume</th><th>Calories</th><th>Remarks</th></tr></thead>
+          <tbody>
+            {% for s in client.sessions[:5] %}
+            <tr>
+              <td>{{ s.date.strftime('%d %b %Y') }}</td>
+              <td class="muted">{{ s.duration_min|string + ' min' if s.duration_min else '—' }}</td>
+              <td>{{ s.total_volume_kg|string + ' kg' if s.total_volume_kg else '—' }}</td>
+              <td class="muted">{{ s.calories_burned|int|string + ' kcal' if s.calories_burned else '—' }}</td>
+              <td class="muted small">{{ (s.trainer_remarks or '')[:50] }}{% if s.trainer_remarks and s.trainer_remarks|length > 50 %}…{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Attendance -->
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-calendar-check text-accent"></i> Recent Attendance</span></div>
+      {% if recent_attendance %}
+      <div class="data-table">
+        <table>
+          <thead><tr><th>Date</th><th>Check-In</th><th>Check-Out</th><th>Duration</th></tr></thead>
+          <tbody>
+            {% for a in recent_attendance %}
+            <tr>
+              <td>{{ a.check_in | ist_date }}</td>
+              <td>{{ a.check_in | ist_time }}</td>
+              <td class="muted">{{ a.check_out | ist_time if a.check_out else '–' }}</td>
+              <td>{% if not a.check_out %}<span class="badge-pill green">Active</span>{% else %}{{ a.duration }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="empty-state"><p>No attendance records.</p></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if weight_data.labels %}
+<script>
+const wd = {{ weight_data | tojson }};
+new Chart(document.getElementById('weightChart'), {
+  type: 'line',
+  data: {
+    labels: wd.labels,
+    datasets: [{ label: 'Weight (kg)', data: wd.data, borderColor: '#f5a623', backgroundColor: 'rgba(245,166,35,0.1)', fill: true, tension: 0.4, pointBackgroundColor: '#f5a623' }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#aab' } } }, scales: { x: { ticks: { color: '#aab' }, grid: { color: '#2a2a3a' } }, y: { ticks: { color: '#aab' }, grid: { color: '#2a2a3a' } } } }
+});
+</script>
+{% endif %}
+{% endblock %}

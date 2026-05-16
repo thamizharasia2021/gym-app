@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if item else 'Add' }} Equipment — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">{{ 'Edit Equipment' if item else 'Add Equipment' }}</h2>
+    <p class="page-sub">{{ item.name if item else 'Fill in the details below' }}</p>
+  </div>
+  <a href="/owner/equipment" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <form method="POST"
+            action="{{ '/owner/equipment/' + item.id|string + '/edit' if item else '/owner/equipment/new' }}">
+
+        <div class="form-group mb-3">
+          <label>Equipment Name <span class="text-danger">*</span></label>
+          <input type="text" name="name" class="form-input" required
+                 placeholder="e.g. Leg Press Machine"
+                 value="{{ item.name if item else '' }}">
+        </div>
+
+        <div class="form-grid-2 mb-3">
+          <div class="form-group">
+            <label>Category <span class="text-danger">*</span></label>
+            <select name="category" class="form-input" required>
+              {% for cat in categories %}
+              <option value="{{ cat }}" {{ 'selected' if item and item.category == cat }}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select name="status" class="form-input">
+              {% for s in status_options %}
+              <option value="{{ s }}" {{ 'selected' if item and item.status == s }}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2 mb-3">
+          <div class="form-group">
+            <label>Brand</label>
+            <input type="text" name="brand" class="form-input"
+                   placeholder="e.g. Technogym"
+                   value="{{ item.brand or '' if item else '' }}">
+          </div>
+          <div class="form-group">
+            <label>Model</label>
+            <input type="text" name="model_name" class="form-input"
+                   placeholder="e.g. PS300"
+                   value="{{ item.model_name or '' if item else '' }}">
+          </div>
+        </div>
+
+        <div class="form-grid-2 mb-4">
+          <div class="form-group">
+            <label>Specification / Range</label>
+            <input type="text" name="spec" class="form-input"
+                   placeholder="e.g. Stack 10–100kg"
+                   value="{{ item.spec or '' if item else '' }}">
+          </div>
+          <div class="form-group">
+            <label>Units / Quantity</label>
+            <input type="number" name="units" class="form-input" min="1"
+                   value="{{ item.units if item else 1 }}">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-accent px-5">
+            <i class="bi bi-check-lg"></i> {{ 'Update Equipment' if item else 'Add Equipment' }}
+          </button>
+          <a href="/owner/equipment" class="btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Import Members — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Import Members via CSV</h2>
+    <p class="page-sub">Bulk-add members from a spreadsheet</p>
+  </div>
+  <a href="/owner/members" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="card-panel">
+      <form method="POST" action="/owner/members/import-csv" enctype="multipart/form-data">
+
+        <div class="mb-4">
+          <label class="fw-medium mb-2 d-block">Select CSV File <span class="text-danger">*</span></label>
+          <input type="file" name="file" accept=".csv" class="form-control" required
+                 onchange="previewFile(this)">
+          <div id="file-preview" class="mt-2 muted small"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-accent px-5">
+            <i class="bi bi-upload"></i> Import Members
+          </button>
+          <a href="/owner/members" class="btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-panel">
+      <h6 class="fw-bold mb-3"><i class="bi bi-file-earmark-text"></i> CSV Format Guide</h6>
+      <p class="muted small mb-2">Required header row (column names must match exactly):</p>
+      <div class="bg-light p-2 rounded mb-3" style="font-family:monospace;font-size:11px;word-break:break-all;">
+        name,phone,password,age,role,plan,fee_amount,start_date,trainer_phone
+      </div>
+
+      <table class="table table-sm" style="font-size:12px;">
+        <thead><tr><th>Column</th><th>Example</th><th>Required?</th></tr></thead>
+        <tbody>
+          <tr><td>name</td><td>Priya Sharma</td><td><span class="text-danger">Yes</span></td></tr>
+          <tr><td>phone</td><td>9876543210</td><td><span class="text-danger">Yes</span></td></tr>
+          <tr><td>password</td><td>Pass@123</td><td>No (default: Welcome@123)</td></tr>
+          <tr><td>age</td><td>28</td><td>No</td></tr>
+          <tr><td>role</td><td>member / pt_client</td><td>No (default: member)</td></tr>
+          <tr><td>plan</td><td>monthly / quarterly / annual / pt</td><td>No (default: monthly)</td></tr>
+          <tr><td>fee_amount</td><td>1500</td><td>No (default: 1500)</td></tr>
+          <tr><td>start_date</td><td>2025-01-15</td><td>No (default: today)</td></tr>
+          <tr><td>trainer_phone</td><td>9123456789</td><td>No</td></tr>
+        </tbody>
+      </table>
+
+      <div class="mt-2 p-2 rounded" style="background:#e8f5e9;font-size:12px;">
+        <i class="bi bi-check-circle-fill text-success"></i>
+        Duplicate phone numbers are automatically skipped. Rows with errors are reported but the rest continue importing.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function previewFile(input) {
+  const el = document.getElementById('file-preview');
+  if (input.files && input.files[0]) {
+    const f = input.files[0];
+    el.textContent = `Selected: ${f.name}  (${(f.size/1024).toFixed(1)} KB)`;
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+{% block title %}Live Attendance — tarvos.fit{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Live Attendance Monitor</h2>
+    <p class="page-sub">All times in IST &nbsp;·&nbsp; Gym: 5:00 AM – 10:00 PM</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if user.is_checked_in %}
+    <form action="/manager/checkout" method="POST">
+      <button class="btn-danger"><i class="bi bi-box-arrow-right"></i> My Check-Out</button>
+    </form>
+    {% else %}
+    <form action="/manager/checkin" method="POST">
+      <button class="btn-success"><i class="bi bi-box-arrow-in-right"></i> My Check-In</button>
+    </form>
+    {% endif %}
+    <span class="badge-pill red" style="font-size:1rem;padding:.5rem 1rem">
+      <i class="bi bi-people-fill"></i> {{ currently_in|length }} in gym
+    </span>
+  </div>
+</div>
+
+<!-- View toggle + date picker -->
+<div class="card-panel mb-4 p-3 d-flex flex-wrap gap-3 align-items-center">
+  <div class="d-flex gap-2">
+    <a href="/manager/attendance?view=day&date_str={{ target }}"
+       class="btn-outline {% if view=='day' %}active{% endif %}">Day</a>
+    <a href="/manager/attendance?view=week&date_str={{ target }}"
+       class="btn-outline {% if view=='week' %}active{% endif %}">Week</a>
+    <a href="/manager/attendance?view=month&date_str={{ target }}"
+       class="btn-outline {% if view=='month' %}active{% endif %}">Month</a>
+  </div>
+  <form method="GET" action="/manager/attendance" class="d-flex gap-2 align-items-center">
+    <input type="hidden" name="view" value="{{ view }}">
+    <input type="date" name="date_str" value="{{ target }}" class="form-input" style="width:160px">
+    <button type="submit" class="btn-accent">Go</button>
+  </form>
+</div>
+
+<!-- DAY VIEW -->
+{% if view == 'day' and day_stats %}
+{% set s = day_stats %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card-panel text-center p-3">
+      <div class="kpi-big">{{ s.total }}</div>
+      <div class="muted small">Total Visitors</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card-panel text-center p-3" style="border-left:4px solid #10b981">
+      <div class="kpi-big">{{ '%02d:00'|format(s.peak_hour) if s.peak_hour is not none else '—' }}</div>
+      <div class="muted small">Peak Hour ({{ s.peak_count }} people)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card-panel text-center p-3" style="border-left:4px solid var(--accent2)">
+      <div class="kpi-big">{{ '%02d:00'|format(s.low_hour) if s.low_hour is not none else '—' }}</div>
+      <div class="muted small">Quietest Hour ({{ s.low_count }} people)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card-panel text-center p-3" style="border-left:4px solid var(--crimson)">
+      <div class="kpi-big">{{ currently_in|length }}</div>
+      <div class="muted small">In Gym Now</div>
+    </div>
+  </div>
+</div>
+
+<!-- Hourly heatmap -->
+<div class="card-panel mb-4">
+  <div class="panel-header">
+    <span><i class="bi bi-bar-chart-fill text-accent"></i> Hourly Footfall — {{ target.strftime('%d %b %Y') }}</span>
+  </div>
+  <div class="p-3" style="height:260px"><canvas id="slotChart"></canvas></div>
+</div>
+
+<div class="card-panel mb-4">
+  <div class="panel-header"><span><i class="bi bi-table text-accent"></i> Slot Breakdown</span></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Time Slot (IST)</th><th>Headcount</th><th>Utilisation Bar</th></tr></thead>
+      <tbody>
+        {% set max_c = s.slots.values()|max if s.slots else 1 %}
+        {% for hour, count in s.slots.items() %}
+        <tr {% if hour == s.peak_hour %}style="background:rgba(16,185,129,.07)"{% endif %}>
+          <td class="{% if hour == s.peak_hour %}text-success fw-600{% endif %}">
+            {{ '%02d:00 – %02d:00'|format(hour, hour+1) }}
+            {% if hour == s.peak_hour %}<span class="badge-small" style="background:#10b981;color:#fff">Peak</span>{% endif %}
+          </td>
+          <td><strong>{{ count }}</strong></td>
+          <td>
+            <div style="background:var(--border);border-radius:4px;height:10px">
+              <div style="background:{% if count==max_c %}#10b981{% elif count==0 %}var(--border){% else %}var(--crimson){% endif %};
+                          width:{{ (count/max_c*100)|round if max_c>0 else 0 }}%;height:10px;border-radius:4px"></div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- WEEK VIEW -->
+{% if view == 'week' and week_stats %}
+{% set w = week_stats %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card-panel text-center p-3">
+    <div class="kpi-big">{{ w.total }}</div><div class="muted small">Week Total</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-panel text-center p-3" style="border-left:4px solid #10b981">
+    <div class="kpi-big" style="font-size:1.3rem">{{ w.peak_day }}</div><div class="muted small">Peak Day</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-panel text-center p-3" style="border-left:4px solid var(--accent2)">
+    <div class="kpi-big" style="font-size:1.3rem">{{ w.low_day }}</div><div class="muted small">Quietest Day</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-panel text-center p-3">
+    <div class="kpi-big">{{ (w.total/7)|round(1) }}</div><div class="muted small">Daily Average</div></div></div>
+</div>
+<div class="card-panel mb-4">
+  <div class="panel-header"><span><i class="bi bi-bar-chart-fill text-accent"></i>
+    Week: {{ w.week_start.strftime('%d %b') }} – {{ w.week_end.strftime('%d %b %Y') }}</span>
+  </div>
+  <div class="p-3" style="height:260px"><canvas id="weekChart"></canvas></div>
+</div>
+{% endif %}
+
+<!-- MONTH VIEW -->
+{% if view == 'month' and month_stats %}
+{% set m = month_stats %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card-panel text-center p-3">
+    <div class="kpi-big">{{ m.total }}</div><div class="muted small">Month Total</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-panel text-center p-3" style="border-left:4px solid #10b981">
+    <div class="kpi-big" style="font-size:1.1rem">{{ m.peak_day }}</div><div class="muted small">Peak Day</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-panel text-center p-3" style="border-left:4px solid var(--accent2)">
+    <div class="kpi-big" style="font-size:1.1rem">{{ m.low_day }}</div><div class="muted small">Quietest Day</div></div></div>
+  <div class="col-6 col-md-3"><div class="card-panel text-center p-3">
+    <div class="kpi-big">{{ (m.total/m.labels|length)|round(1) if m.labels else 0 }}</div><div class="muted small">Daily Avg</div></div></div>
+</div>
+<div class="card-panel mb-4">
+  <div class="panel-header"><span><i class="bi bi-bar-chart-fill text-accent"></i> {{ target.strftime('%B %Y') }} Daily Attendance</span></div>
+  <div class="p-3" style="height:260px"><canvas id="monthChart"></canvas></div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Currently In -->
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-person-check-fill text-accent"></i> Currently In Gym</span>
+        <span class="badge-pill red">{{ currently_in|length }}</span>
+      </div>
+      {% if currently_in %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Type</th><th>Trainer</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for u in currently_in %}
+            <tr>
+              <td><strong>{{ u.name }}</strong></td>
+              <td><span class="badge-small">{{ u.role.replace('_',' ').title() }}</span></td>
+              <td class="muted">{{ u.trainer.name if u.trainer else '—' }}</td>
+              <td>
+                <form action="/manager/members/{{ u.id }}/checkout" method="POST" style="display:inline">
+                  <button class="btn-outline btn-sm">Check Out</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted p-3 text-center">No one currently checked in.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Absent Today -->
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-person-x-fill text-accent"></i> Not Visited Today</span>
+        <span class="badge-pill">{{ absent_today|length }}</span>
+      </div>
+      {% if absent_today %}
+      <div class="table-wrap" style="max-height:350px;overflow-y:auto">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Last Visit</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for m in absent_today[:25] %}
+            <tr>
+              <td><strong>{{ m.name }}</strong></td>
+              <td class="muted small">{{ m.last_visit.strftime('%d %b') if m.last_visit else 'Never' }}</td>
+              <td>
+                <form action="/manager/members/{{ m.id }}/checkin" method="POST" style="display:inline">
+                  <button class="btn-outline btn-sm">Check In</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted p-3 text-center"><i class="bi bi-check-circle"></i> All active members visited today</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Trainer Map -->
+<div class="card-panel mt-4">
+  <div class="panel-header"><span><i class="bi bi-person-badge-fill text-accent"></i> Trainer Availability</span></div>
+  {% if avail %}
+  <div class="row g-3 p-3">
+    {% for a in avail %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card-panel" style="border-left:4px solid {% if a.checked_in %}#10b981{% else %}var(--border){% endif %}">
+        <div class="d-flex justify-content-between align-items-start p-2">
+          <div>
+            <div class="fw-600">{{ a.trainer.name }}</div>
+            {% if a.trainer.trainer_profile and a.trainer.trainer_profile.specialisation %}
+            <div class="muted small">{{ a.trainer.trainer_profile.specialisation }}</div>
+            {% endif %}
+          </div>
+          <span class="badge-small" style="background:{% if a.checked_in %}rgba(16,185,129,.15);color:#10b981{% else %}rgba(255,255,255,.05);color:var(--muted){% endif %}">
+            {% if a.checked_in %}In Gym{% else %}Absent{% endif %}
+          </span>
+        </div>
+        <div class="px-2 pb-1 muted small">
+          {{ a.clients_in_gym }} client(s) · {{ a.available_slots }} free of {{ a.max_capacity }}
+        </div>
+        <div class="px-2 pb-2">
+          <div style="background:var(--border);border-radius:4px;height:5px">
+            <div style="background:var(--crimson);width:{{ [a.clients_in_gym/a.max_capacity*100,100]|min|round }}%;height:5px;border-radius:4px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted p-3">No trainers found.</p>
+  {% endif %}
+</div>
+
+<style>
+.kpi-big { font-size: 2rem; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+{% if view == 'day' and day_stats %}
+new Chart(document.getElementById('slotChart'), {
+  type: 'bar',
+  data: {
+    labels: [{% for h in day_stats.slots.keys() %}'{{ '%02d:00'|format(h) }}'{% if not loop.last %},{% endif %}{% endfor %}],
+    datasets: [{
+      label: 'People in Gym',
+      data: [{{ day_stats.slots.values()|join(',') }}],
+      backgroundColor: [{% for h, c in day_stats.slots.items() %}
+        {% if c == day_stats.peak_count and h == day_stats.peak_hour %}'#10b981'
+        {% elif c == 0 %}'rgba(255,255,255,.05)'
+        {% else %}'rgba(204,0,0,0.7)'{% endif %}{% if not loop.last %},{% endif %}
+      {% endfor %}],
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { stepSize: 1, color: '#b8b0cc' } }, x: { ticks: { color: '#b8b0cc' } } }
+  }
+});
+{% endif %}
+{% if view == 'week' and week_stats %}
+new Chart(document.getElementById('weekChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ week_stats.labels | tojson }},
+    datasets: [{ label:'Visitors', data: {{ week_stats.data | tojson }}, backgroundColor:'rgba(204,0,0,0.7)', borderRadius:4 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+             scales:{y:{beginAtZero:true,ticks:{stepSize:1,color:'#b8b0cc'}},x:{ticks:{color:'#b8b0cc'}}} }
+});
+{% endif %}
+{% if view == 'month' and month_stats %}
+new Chart(document.getElementById('monthChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ month_stats.labels | tojson }},
+    datasets: [{ label:'Visitors', data: {{ month_stats.data | tojson }}, backgroundColor:'rgba(204,0,0,0.6)', borderRadius:3 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+             scales:{y:{beginAtZero:true,ticks:{stepSize:1,color:'#b8b0cc'}},x:{ticks:{color:'#b8b0cc'}}} }
+});
+{% endif %}
+</script>
+{% endblock %}

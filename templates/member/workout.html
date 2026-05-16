@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}My Workout — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">My Workout Plan</h2>
+    <p class="page-sub">Assigned by your trainer</p>
+  </div>
+</div>
+
+{% if days %}
+<div class="row g-3">
+  {% for day_label, day_data in days.items() %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card-panel h-100">
+      <div class="panel-header">
+        <span class="day-badge-lg">{{ day_label }}</span>
+        {% if day_data.focus %}
+        <span class="muted small">{{ day_data.focus }}</span>
+        {% endif %}
+      </div>
+
+      <div class="exercise-list mt-1">
+        {% for ex in day_data.exercises %}
+        <div class="exercise-row readonly">
+          <div class="exercise-num">{{ loop.index }}</div>
+          <div class="exercise-body">
+            <div class="exercise-name">{{ ex.exercise_name }}</div>
+            <div class="exercise-meta muted small">
+              {% if ex.sets %}<span><i class="bi bi-grid-3x3-gap"></i> {{ ex.sets }}×{% if ex.reps %}{{ ex.reps }}{% endif %}</span>{% endif %}
+              {% if ex.weight_prescribed %}<span><i class="bi bi-vinyl-fill"></i> {{ ex.weight_prescribed }}</span>{% endif %}
+              {% if ex.rest_seconds %}<span><i class="bi bi-stopwatch-fill"></i> {{ ex.rest_seconds }}s</span>{% endif %}
+            </div>
+            {% if ex.notes %}
+            <div class="exercise-notes muted small fst-italic">{{ ex.notes }}</div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state card-panel py-5">
+  <i class="bi bi-calendar2-week fs-1 text-accent"></i>
+  <h5 class="mt-3">No Workout Plan Yet</h5>
+  <p class="muted">Your trainer hasn't set up your workout plan yet.<br>Check back after your first session.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Edit Member — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Edit Member</h2>
+    <p class="page-sub">{{ member.name }}</p>
+  </div>
+  <a href="/owner/members/{{ member.id }}" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card-panel">
+      <form method="POST" action="/owner/members/{{ member.id }}/edit">
+
+        <div class="form-grid-2 mb-3">
+          <div class="form-group">
+            <label>Full Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-input" required
+                   value="{{ member.name }}">
+          </div>
+          <div class="form-group">
+            <label>Phone Number <span class="text-danger">*</span></label>
+            <input type="text" name="phone" class="form-input" required
+                   pattern="[0-9]{10,15}" value="{{ member.phone }}">
+          </div>
+        </div>
+
+        <div class="form-grid-2 mb-3">
+          <div class="form-group">
+            <label>Age</label>
+            <input type="number" name="age" class="form-input"
+                   min="10" max="100" value="{{ member.age or '' }}">
+          </div>
+          <div class="form-group">
+            <label>Member Type</label>
+            <select name="role" class="form-input" required>
+              <option value="member"    {{ 'selected' if member.role == 'member' }}>Regular Member</option>
+              <option value="pt_client" {{ 'selected' if member.role == 'pt_client' }}>PT Client</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group mb-4">
+          <label>Assigned Trainer</label>
+          <select name="trainer_id" class="form-input">
+            <option value="">— No trainer —</option>
+            {% for t in trainers %}
+            <option value="{{ t.id }}" {{ 'selected' if member.trainer_id == t.id }}>{{ t.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-accent px-5">
+            <i class="bi bi-check-lg"></i> Save Changes
+          </button>
+          <a href="/owner/members/{{ member.id }}" class="btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Membership note -->
+    <div class="card-panel mt-3" style="border-left: 3px solid #f5a623;">
+      <p class="muted small mb-0">
+        <i class="bi bi-info-circle"></i>
+        To change the membership plan or fee, add a new membership from the member detail page.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

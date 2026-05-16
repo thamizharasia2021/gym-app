@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Add Manager — tarvos.fit{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Add Manager</h2>
+    <p class="page-sub">Managers can monitor attendance and view member alerts</p>
+  </div>
+  <a href="/owner/managers" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-5">
+    <div class="card-panel">
+      <form method="POST" action="/owner/managers/new">
+        <div class="form-group mb-3">
+          <label>Full Name <span class="text-danger">*</span></label>
+          <input type="text" name="name" class="form-input" required placeholder="e.g. Riya Kapoor">
+        </div>
+        <div class="form-group mb-3">
+          <label>Phone Number <span class="text-danger">*</span></label>
+          <input type="text" name="phone" class="form-input" required placeholder="9876543210"
+                 pattern="[0-9]{10,15}">
+        </div>
+        <div class="form-group mb-4">
+          <label>Password <span class="text-danger">*</span></label>
+          <input type="password" name="password" class="form-input" required placeholder="Set login password">
+        </div>
+
+        <div class="card-panel mb-4" style="background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2)">
+          <p class="muted small mb-0 p-1">
+            <i class="bi bi-info-circle text-info"></i>
+            <strong>Manager access:</strong> Live attendance monitoring, member risk alerts, check-in/out members,
+            view attendance reports. Cannot add trainers or manage equipment.
+          </p>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-accent px-5">
+            <i class="bi bi-shield-plus"></i> Create Manager
+          </button>
+          <a href="/owner/managers" class="btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

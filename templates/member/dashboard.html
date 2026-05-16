@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">
+      {% if member_stats.streak >= 7 %}🔥{% elif member_stats.streak >= 3 %}⚡{% endif %}
+      My Dashboard
+    </h2>
+    <p class="page-sub">{{ user.name }}
+      {% if user.is_premium %}<span class="badge-small" style="background:#ffd700;color:#333">★ Premium</span>{% endif %}
+    </p>
+  </div>
+  {% if user.is_checked_in %}
+    <form action="/member/checkout" method="POST">
+      <button class="btn-danger"><i class="bi bi-box-arrow-right"></i> Check Out</button>
+    </form>
+  {% else %}
+    <form action="/member/checkin" method="POST">
+      <button class="btn-success"><i class="bi bi-box-arrow-in-right"></i> Check In</button>
+    </form>
+  {% endif %}
+</div>
+
+<!-- ── Alert Banners ── -->
+{% set mem = user.active_membership %}
+{% set pay = user.pending_payment %}
+{% if not mem %}
+<div class="member-alert danger mb-3">
+  <i class="bi bi-exclamation-circle-fill"></i>
+  <div>
+    <strong>No Active Membership</strong>
+    <div class="small">Your gym access has expired. Please contact the front desk to renew.</div>
+  </div>
+</div>
+{% elif mem.days_remaining <= 7 %}
+<div class="member-alert {% if mem.days_remaining <= 3 %}danger{% else %}warning{% endif %} mb-3">
+  <i class="bi bi-clock-fill"></i>
+  <div>
+    <strong>Membership Expiring in {{ mem.days_remaining }} Day{{ 's' if mem.days_remaining != 1 }}!</strong>
+    <div class="small">Plan expires on {{ mem.end_date.strftime('%d %b %Y') }}. Renew now to keep your access.</div>
+  </div>
+</div>
+{% endif %}
+{% if pay and pay.status == 'overdue' %}
+<div class="member-alert danger mb-3">
+  <i class="bi bi-currency-rupee"></i>
+  <div>
+    <strong>Payment Overdue: ₹{{ pay.amount|int }}</strong>
+    <div class="small">Was due {{ pay.due_date.strftime('%d %b %Y') }}. Please clear this at the front desk.</div>
+  </div>
+</div>
+{% elif pay and pay.status == 'pending' and pay.due_date %}
+  {% set days_to_due = (pay.due_date - today_date).days if today_date is defined else 0 %}
+  {% if days_to_due <= 5 %}
+  <div class="member-alert warning mb-3">
+    <i class="bi bi-calendar-event-fill"></i>
+    <div>
+      <strong>Payment Due: ₹{{ pay.amount|int }}</strong>
+      <div class="small">Due on {{ pay.due_date.strftime('%d %b %Y') }}. Please pay at the front desk.</div>
+    </div>
+  </div>
+  {% endif %}
+{% endif %}
+
+<!-- ── KPI cards ── -->
+<div class="kpi-grid mb-4">
+  <div class="kpi-card {{ 'green' if mem else 'red' }}">
+    <div class="kpi-icon"><i class="bi bi-credit-card-fill"></i></div>
+    <div class="kpi-body">
+      {% if mem %}
+        <div class="kpi-num">{{ mem.days_remaining }}d</div>
+        <div class="kpi-label">Membership Left</div>
+        <div class="kpi-sub">{{ mem.plan.replace('m',' Month').replace('12 Month','12 Months').upper() }} · {{ mem.end_date.strftime('%d %b %Y') }}</div>
+      {% else %}
+        <div class="kpi-num">!</div>
+        <div class="kpi-label">No Active Plan</div>
+        <div class="kpi-sub">Contact gym admin</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="kpi-card {{ 'red' if pay else 'green' }}">
+    <div class="kpi-icon"><i class="bi bi-cash-coin"></i></div>
+    <div class="kpi-body">
+      {% if pay %}
+        <div class="kpi-num">₹{{ pay.amount|int }}</div>
+        <div class="kpi-label">Payment {{ pay.status.title() }}</div>
+        <div class="kpi-sub">Due {{ pay.due_date.strftime('%d %b %Y') }}</div>
+      {% else %}
+        <div class="kpi-num"><i class="bi bi-check-lg"></i></div>
+        <div class="kpi-label">Payments Clear</div>
+        <div class="kpi-sub">All paid up</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="kpi-card blue">
+    <div class="kpi-icon"><i class="bi bi-calendar-check-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ month_visits }}</div>
+      <div class="kpi-label">Visits This Month</div>
+      <div class="kpi-sub">
+        {% if member_stats.mom_delta > 0 %}↑ {{ member_stats.mom_delta }} vs last month
+        {% elif member_stats.mom_delta < 0 %}↓ {{ member_stats.mom_delta|abs }} vs last month
+        {% else %}Same as last month{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-card {{ 'green' if member_stats.streak >= 5 else ('gold' if member_stats.streak >= 2 else '') }}">
+    <div class="kpi-icon"><i class="bi bi-fire"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ member_stats.streak }}</div>
+      <div class="kpi-label">Day Streak</div>
+      <div class="kpi-sub">
+        {% if member_stats.streak == 0 %}Start your streak today!
+        {% elif member_stats.streak == 1 %}Keep it up!
+        {% elif member_stats.streak < 7 %}Great going!
+        {% else %}Amazing! 🔥{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Charts row ── -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-activity text-accent"></i> Weight Progress</span></div>
+      {% if weight_data.labels %}
+      <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
+      {% else %}<div class="empty-state"><p>No weight logs yet.</p></div>{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-bar-chart-fill text-accent"></i> Weekly Attendance</span></div>
+      <div class="chart-wrap"><canvas id="attChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Premium Analytics Block ── -->
+{% if user.is_premium %}
+<div class="card-panel mb-4" style="border-left:4px solid #ffd700">
+  <div class="panel-header">
+    <span><i class="bi bi-stars" style="color:#ffd700"></i> Premium Analytics</span>
+    <span class="badge-small" style="background:#ffd700;color:#333">★ Premium</span>
+  </div>
+  <div class="row g-3 p-3">
+    <div class="col-6 col-md-3">
+      <div class="text-center">
+        <div style="font-size:2rem;font-weight:700;color:#e94560">{{ member_stats.consistency_pct }}%</div>
+        <div class="muted small">Weekly Consistency</div>
+        <div class="muted" style="font-size:.75rem">(≥3 visits/week)</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="text-center">
+        <div style="font-size:1.4rem;font-weight:700">{{ member_stats.best_day }}</div>
+        <div class="muted small">Best Day</div>
+        <div class="muted" style="font-size:.75rem">Most visited weekday</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="text-center">
+        <div style="font-size:1.4rem;font-weight:700">{{ member_stats.best_time }}</div>
+        <div class="muted small">Peak Visit Time</div>
+        <div class="muted" style="font-size:.75rem">IST</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="text-center">
+        <div style="font-size:2rem;font-weight:700">{{ member_stats.goal_pct }}%</div>
+        <div class="muted small">Monthly Goal</div>
+        <div class="muted" style="font-size:.75rem">{{ month_visits }} / {{ member_stats.goal }} sessions</div>
+      </div>
+    </div>
+  </div>
+  <!-- Goal progress bar -->
+  <div class="px-3 pb-3">
+    <div class="d-flex justify-content-between muted small mb-1">
+      <span>Goal: {{ member_stats.goal }} sessions this month</span>
+      <span>{{ member_stats.goal_pct }}%</span>
+    </div>
+    <div style="background:#eee;border-radius:6px;height:12px">
+      <div style="background:{% if member_stats.goal_pct >= 100 %}#4caf50{% elif member_stats.goal_pct >= 60 %}#2196f3{% else %}#e94560{% endif %};
+                  width:{{ member_stats.goal_pct }}%;height:12px;border-radius:6px;transition:.3s"></div>
+    </div>
+    {% if member_stats.mom_delta > 0 %}
+    <p class="muted small mt-2"><i class="bi bi-arrow-up-circle-fill" style="color:#4caf50"></i>
+      You visited {{ member_stats.mom_delta }} more time{{ 's' if member_stats.mom_delta != 1 }} this month vs last month. Keep it up!</p>
+    {% elif member_stats.mom_delta < 0 %}
+    <p class="muted small mt-2"><i class="bi bi-arrow-down-circle-fill" style="color:#e94560"></i>
+      {{ member_stats.mom_delta|abs }} fewer visit{{ 's' if member_stats.mom_delta|abs != 1 }} than last month. You can do it!</p>
+    {% endif %}
+    {% if user.is_premium and user.premium_sub and user.premium_sub.valid_until %}
+    <p class="muted small">Premium valid until {{ user.premium_sub.valid_until.strftime('%d %b %Y') }} ·
+      <a href="/member/subscribe-premium" onclick="return confirm('Extend premium by 30 days for ₹200?')">Renew</a>
+    </p>
+    {% endif %}
+  </div>
+</div>
+
+{% else %}
+<!-- ── Free user: Premium upgrade teaser ── -->
+<div class="card-panel mb-4" style="border:2px dashed #ffd700;background:linear-gradient(135deg,#fffbea,#fff)">
+  <div class="panel-header" style="border-bottom:none">
+    <span><i class="bi bi-stars" style="color:#ffd700"></i> Unlock Premium Analytics</span>
+    <span class="badge-small" style="background:#ffd700;color:#333">₹200/month</span>
+  </div>
+  <div class="row g-3 p-3">
+    <div class="col-md-7">
+      <p style="font-weight:600;margin-bottom:.5rem">What you're missing:</p>
+      <ul class="list-unstyled" style="font-size:.9rem">
+        <li><i class="bi bi-check-circle-fill" style="color:#4caf50"></i> Weekly consistency score</li>
+        <li><i class="bi bi-check-circle-fill" style="color:#4caf50"></i> Best day & peak time analysis</li>
+        <li><i class="bi bi-check-circle-fill" style="color:#4caf50"></i> Monthly attendance goal tracker</li>
+        <li><i class="bi bi-check-circle-fill" style="color:#4caf50"></i> Month-over-month comparison</li>
+        <li><i class="bi bi-check-circle-fill" style="color:#4caf50"></i> Streak motivation with fire badges</li>
+      </ul>
+      <!-- Teaser: blurred preview -->
+      <div style="filter:blur(4px);pointer-events:none;user-select:none" class="mt-2">
+        <div class="row g-2">
+          <div class="col-6"><div class="card-panel p-2 text-center"><div style="font-size:1.5rem;font-weight:700">82%</div><div class="muted small">Consistency</div></div></div>
+          <div class="col-6"><div class="card-panel p-2 text-center"><div style="font-size:1.5rem;font-weight:700">Tuesday</div><div class="muted small">Best Day</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-5 d-flex flex-column justify-content-center align-items-center text-center">
+      <div style="font-size:2.5rem;font-weight:800;color:#ffd700">₹200</div>
+      <div class="muted small mb-3">per month · cancel anytime</div>
+      <form method="POST" action="/member/subscribe-premium"
+            onsubmit="return confirm('Activate Premium for ₹200/month?')">
+        <button type="submit" class="btn-accent" style="background:#ffd700;color:#333;border:none;font-weight:700">
+          <i class="bi bi-stars"></i> Go Premium Now
+        </button>
+      </form>
+      <div class="muted" style="font-size:.75rem;margin-top:.5rem">Unlock all analytics instantly</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Log Weight + Trainer + Recent Visits ── -->
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-activity text-accent"></i> Log Weight</span></div>
+      <form action="/member/log-weight" method="POST" class="p-2">
+        <div class="form-group mb-2">
+          <label>Weight (kg)</label>
+          <input type="number" name="weight" class="form-input" step="0.1" min="20" max="300"
+                 placeholder="{{ user.current_weight or '70.0' }}" required>
+        </div>
+        <div class="form-group mb-3">
+          <input type="text" name="notes" class="form-input" placeholder="Notes (optional)">
+        </div>
+        <button type="submit" class="btn-accent w-100"><i class="bi bi-check-lg"></i> Log Weight</button>
+      </form>
+    </div>
+
+    {% if user.trainer %}
+    <div class="card-panel mt-3">
+      <div class="panel-header"><span><i class="bi bi-person-badge-fill text-accent"></i> My Trainer</span></div>
+      <div class="d-flex align-items-center gap-3 p-2">
+        <div class="client-avatar-lg">{{ user.trainer.name[0].upper() }}</div>
+        <div>
+          <div class="fw-bold">{{ user.trainer.name }}</div>
+          {% if user.trainer.trainer_profile and user.trainer.trainer_profile.specialisation %}
+          <div class="muted small">{{ user.trainer.trainer_profile.specialisation }}</div>
+          {% endif %}
+          <div class="muted small">{{ user.trainer.phone }}</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-8">
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-clock-history text-accent"></i> Recent Visits (IST)</span>
+      </div>
+      {% if recent_att %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Check-In</th><th>Check-Out</th><th>Duration</th></tr></thead>
+          <tbody>
+            {% for a in recent_att %}
+            <tr>
+              <td>{{ a.check_in | ist_date }}</td>
+              <td>{{ a.check_in | ist_time }}</td>
+              <td class="muted">{{ a.check_out | ist_time if a.check_out else '–' }}</td>
+              <td>{% if not a.check_out %}<span class="badge-pill green">Active</span>
+                  {% else %}{{ a.duration }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<div class="empty-state"><p>No visits recorded yet.</p></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const att = {{ att_chart | tojson }};
+new Chart(document.getElementById('attChart'), {
+  type: 'bar',
+  data: { labels: att.labels, datasets: [{ label: 'Visits', data: att.data,
+    backgroundColor: 'rgba(233,69,96,0.7)', borderColor: '#e94560', borderRadius: 6 }] },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#aab'}}},
+    scales:{x:{ticks:{color:'#aab'},grid:{color:'#2a2a3a'}},
+            y:{ticks:{color:'#aab',stepSize:1},grid:{color:'#2a2a3a'},beginAtZero:true}} }
+});
+{% if weight_data.labels %}
+const wd = {{ weight_data | tojson }};
+new Chart(document.getElementById('weightChart'), {
+  type: 'line',
+  data: { labels: wd.labels, datasets: [{ label: 'Weight (kg)', data: wd.data,
+    borderColor: '#f5a623', backgroundColor: 'rgba(245,166,35,0.1)',
+    fill: true, tension: 0.4, pointBackgroundColor: '#f5a623' }] },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#aab'}}},
+    scales:{x:{ticks:{color:'#aab'},grid:{color:'#2a2a3a'}},
+            y:{ticks:{color:'#aab'},grid:{color:'#2a2a3a'}}} }
+});
+{% endif %}
+</script>
+{% endblock %}

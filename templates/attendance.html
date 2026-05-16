@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Attendance — GymTrack{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0">Attendance Log</h4>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form method="GET" class="d-flex align-items-center gap-3">
+      <label class="fw-medium mb-0">Date:</label>
+      <input type="date" name="date" class="form-control" style="max-width:200px" value="{{ filter_date }}">
+      <button class="btn btn-outline-primary" type="submit"><i class="bi bi-filter"></i> Filter</button>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white">
+    <h6 class="mb-0 fw-bold">{{ records|length }} record(s) for {{ filter_date }}</h6>
+  </div>
+  <div class="card-body p-0">
+    {% if records %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Client</th>
+            <th>Membership</th>
+            <th>Check-in</th>
+            <th>Check-out</th>
+            <th>Duration</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in records %}
+          <tr>
+            <td>
+              <a href="{{ url_for('client_detail', client_id=record.client.id) }}" class="text-decoration-none fw-medium">
+                {{ record.client.name }}
+              </a>
+            </td>
+            <td><span class="badge bg-secondary">{{ record.client.membership_type }}</span></td>
+            <td>{{ record.check_in.strftime('%H:%M') }}</td>
+            <td>{{ record.check_out.strftime('%H:%M') if record.check_out else '—' }}</td>
+            <td>
+              {% if not record.check_out %}
+                <span class="badge bg-success">Active</span>
+              {% else %}
+                {{ record.duration }}
+              {% endif %}
+            </td>
+            <td>
+              {% if not record.check_out %}
+              <form action="{{ url_for('check_out', client_id=record.client.id) }}" method="POST" class="d-inline">
+                <button class="btn btn-sm btn-outline-danger">Check Out</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-calendar-x fs-1"></i>
+      <p class="mt-2">No attendance records for this date.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

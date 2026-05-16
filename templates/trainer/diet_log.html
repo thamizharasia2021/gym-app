@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Diet Log — {{ client.name }}{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title"><i class="bi bi-egg-fried text-accent"></i> Diet Log</h2>
+    <p class="page-sub">{{ client.name }}</p>
+  </div>
+  <a href="/trainer/clients/{{ client.id }}" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+{% if msg %}
+<div class="alert-flash success"><i class="bi bi-check-circle-fill"></i> {{ msg.replace('+', ' ') }}</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Log Entry Form -->
+  <div class="col-lg-4">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-plus-circle-fill text-accent"></i> Add Entry</span></div>
+      <form action="/trainer/clients/{{ client.id }}/diet/log" method="POST" class="p-3">
+        <div class="form-group mb-2">
+          <label>Date</label>
+          <input type="date" name="diet_date" class="form-input" value="{{ today }}" required>
+        </div>
+        <div class="form-group mb-2">
+          <label>Meal Type</label>
+          <select name="meal_type" class="form-input">
+            <option value="breakfast">Breakfast</option>
+            <option value="lunch">Lunch</option>
+            <option value="dinner">Dinner</option>
+            <option value="snack">Snack</option>
+            <option value="general" selected>General / All Day</option>
+          </select>
+        </div>
+        <div class="form-grid-2 mb-2">
+          <div class="form-group">
+            <label>Protein (g)</label>
+            <input type="number" name="protein_g" class="form-input" step="0.1" min="0" placeholder="50">
+          </div>
+          <div class="form-group">
+            <label>Carbs (g)</label>
+            <input type="number" name="carbs_g" class="form-input" step="0.1" min="0" placeholder="150">
+          </div>
+          <div class="form-group">
+            <label>Fat (g)</label>
+            <input type="number" name="fat_g" class="form-input" step="0.1" min="0" placeholder="30">
+          </div>
+          <div class="form-group">
+            <label>Calories</label>
+            <input type="number" name="calories" class="form-input" min="0" placeholder="500">
+          </div>
+        </div>
+        <div class="form-group mb-2">
+          <label>Water (ml)</label>
+          <input type="number" name="water_ml" class="form-input" min="0" placeholder="2000">
+        </div>
+        <div class="form-group mb-3">
+          <label>Notes</label>
+          <input type="text" name="notes" class="form-input" placeholder="e.g. post-workout meal">
+        </div>
+        <button type="submit" class="btn-accent w-100"><i class="bi bi-check-lg"></i> Log Entry</button>
+      </form>
+    </div>
+
+    <!-- Macro targets hint -->
+    <div class="card-panel mt-3" style="border-left:3px solid var(--crimson)">
+      <div class="p-3">
+        <div class="muted small fw-bold mb-2">Recommended Daily Targets</div>
+        <div class="d-flex justify-content-between muted small mb-1">
+          <span>Protein</span><span style="color:#e94560">1.6–2.2g / kg body weight</span>
+        </div>
+        <div class="d-flex justify-content-between muted small mb-1">
+          <span>Carbs</span><span style="color:#f5a623">3–5g / kg body weight</span>
+        </div>
+        <div class="d-flex justify-content-between muted small mb-1">
+          <span>Fat</span><span style="color:#4caf50">0.8–1.2g / kg body weight</span>
+        </div>
+        <div class="d-flex justify-content-between muted small">
+          <span>Water</span><span style="color:#2196f3">35ml / kg body weight</span>
+        </div>
+        {% if client.current_weight %}
+        <hr style="border-color:var(--border);margin:.75rem 0">
+        <div class="muted small">Current weight: <strong>{{ client.current_weight }} kg</strong></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Summary + Log Table -->
+  <div class="col-lg-8">
+    <!-- 14-day daily summary -->
+    {% if daily_list %}
+    <div class="card-panel mb-3">
+      <div class="panel-header"><span><i class="bi bi-table text-accent"></i> 14-Day Summary</span></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Calories</th>
+              <th>Protein</th>
+              <th>Carbs</th>
+              <th>Fat</th>
+              <th>Water</th>
+              <th>Entries</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d, v in daily_list %}
+            <tr>
+              <td>{{ d }}</td>
+              <td style="color:#f5a623;font-weight:600">{{ v.calories|round|int }} kcal</td>
+              <td><span style="color:#e94560">{{ v.protein|round|int }}g</span></td>
+              <td><span style="color:#f5a623">{{ v.carbs|round|int }}g</span></td>
+              <td><span style="color:#4caf50">{{ v.fat|round|int }}g</span></td>
+              <td class="muted">{{ (v.water/1000)|round(1) }}L</td>
+              <td class="muted">{{ v.entries }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent log entries -->
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-list-ul text-accent"></i> Recent Entries</span></div>
+      {% if logs %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Date</th><th>Meal</th><th>Kcal</th><th>P</th><th>C</th><th>F</th><th>Notes</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for lg in logs %}
+            <tr>
+              <td class="muted">{{ lg.date }}</td>
+              <td>
+                <span class="badge-pill {% if lg.meal_type == 'breakfast' %}blue{% elif lg.meal_type == 'lunch' %}green{% elif lg.meal_type == 'dinner' %}gold{% elif lg.meal_type == 'snack' %}red{% else %}{% endif %}">
+                  {{ lg.meal_type.title() }}
+                </span>
+              </td>
+              <td style="color:#f5a623">{{ lg.calories|int if lg.calories else '—' }}</td>
+              <td style="color:#e94560">{{ lg.protein_g|round(1) if lg.protein_g else '—' }}g</td>
+              <td style="color:#f5a623">{{ lg.carbs_g|round(1) if lg.carbs_g else '—' }}g</td>
+              <td style="color:#4caf50">{{ lg.fat_g|round(1) if lg.fat_g else '—' }}g</td>
+              <td class="muted small">{{ lg.notes or '' }}</td>
+              <td>
+                <form action="/trainer/clients/{{ client.id }}/diet/{{ lg.id }}/delete" method="POST"
+                      onsubmit="return confirm('Delete this entry?')">
+                  <button class="btn-xs danger">Del</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><p>No diet entries yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

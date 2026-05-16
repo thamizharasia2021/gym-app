@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Equipment — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Equipment Inventory</h2>
+    <p class="page-sub">{{ total }} items across all categories</p>
+  </div>
+  <a href="/owner/equipment/new" class="btn-accent"><i class="bi bi-plus-lg"></i> Add Equipment</a>
+</div>
+
+<!-- Category Tabs -->
+<ul class="nav nav-tabs mb-3">
+  {% for cat in categories %}
+  <li class="nav-item">
+    <a class="nav-link {% if current_category == cat %}active{% endif %}"
+       href="/owner/equipment?category={{ cat }}">
+      {{ cat }}
+      <span class="badge bg-secondary ms-1">{{ counts[cat] }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+<div class="card-panel">
+  <div class="data-table">
+    <table>
+      <thead>
+        <tr>
+          <th>Equipment Name</th>
+          <th>Brand</th>
+          <th>Model</th>
+          <th>Specification</th>
+          <th>Units</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td class="fw-medium">{{ item.name }}</td>
+          <td class="muted">{{ item.brand or '—' }}</td>
+          <td class="muted small">{{ item.model_name or '—' }}</td>
+          <td class="muted small">{{ item.spec or '—' }}</td>
+          <td>{{ item.units }}</td>
+          <td>
+            {% if item.status == 'Operational' %}
+              <span class="badge-pill green">Operational</span>
+            {% elif item.status == 'Maintenance' %}
+              <span class="badge-pill yellow">Maintenance</span>
+            {% else %}
+              <span class="badge-pill red">Retired</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="action-btns">
+              <a href="/owner/equipment/{{ item.id }}/edit" class="btn-xs secondary">
+                <i class="bi bi-pencil"></i> Edit
+              </a>
+              <form action="/owner/equipment/{{ item.id }}/delete" method="POST" class="d-inline"
+                    onsubmit="return confirm('Remove {{ item.name }}?')">
+                <button class="btn-xs danger"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="empty-state">No equipment in this category yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

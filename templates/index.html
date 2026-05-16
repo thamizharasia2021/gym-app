@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — GymTrack{% endblock %}
+{% block content %}
+
+<h4 class="mb-4 fw-bold">Dashboard</h4>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card text-white bg-primary h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-2 fw-bold">{{ total_clients }}</div>
+            <div class="small">Total Clients</div>
+          </div>
+          <i class="bi bi-people-fill fs-1 opacity-50"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card text-white bg-success h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-2 fw-bold">{{ active_clients }}</div>
+            <div class="small">Active Members</div>
+          </div>
+          <i class="bi bi-patch-check-fill fs-1 opacity-50"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card text-white bg-warning h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-2 fw-bold text-dark">{{ checked_in }}</div>
+            <div class="small text-dark">Currently In Gym</div>
+          </div>
+          <i class="bi bi-door-open-fill fs-1 opacity-50 text-dark"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card text-white bg-info h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fs-2 fw-bold">{{ today_visits }}</div>
+            <div class="small">Today's Visits</div>
+          </div>
+          <i class="bi bi-calendar-day-fill fs-1 opacity-50"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h6 class="mb-0 fw-bold">Recent Attendance</h6>
+    <a href="{{ url_for('attendance') }}" class="btn btn-sm btn-outline-primary">View All</a>
+  </div>
+  <div class="card-body p-0">
+    {% if recent_attendance %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Client</th>
+            <th>Check-in</th>
+            <th>Check-out</th>
+            <th>Duration</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in recent_attendance %}
+          <tr>
+            <td>
+              <a href="{{ url_for('client_detail', client_id=record.client.id) }}" class="text-decoration-none fw-medium">
+                {{ record.client.name }}
+              </a>
+            </td>
+            <td>{{ record.check_in.strftime('%d %b %Y, %H:%M') }}</td>
+            <td>{{ record.check_out.strftime('%H:%M') if record.check_out else '—' }}</td>
+            <td>
+              {% if not record.check_out %}
+                <span class="badge bg-success">Active</span>
+              {% else %}
+                {{ record.duration }}
+              {% endif %}
+            </td>
+            <td>
+              {% if not record.check_out %}
+              <form action="{{ url_for('check_out', client_id=record.client.id) }}" method="POST" class="d-inline">
+                <button class="btn btn-sm btn-outline-danger">Check Out</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-calendar-x fs-1"></i>
+      <p class="mt-2">No attendance records yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

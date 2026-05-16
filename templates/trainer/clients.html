@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}My Clients — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">My Clients</h2>
+    <p class="page-sub">{{ clients_data|length }} assigned</p>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for item in clients_data %}
+  {% set c = item.client %}
+  {% set risk = item.risk %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card-panel client-card">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="client-avatar-lg">{{ c.name[0].upper() }}</div>
+        <div>
+          <div class="fw-bold">{{ c.name }}</div>
+          <div class="muted small">{{ c.phone }}</div>
+          <div class="muted small">Age: {{ c.age or '–' }} · {{ c.current_weight|string + ' kg' if c.current_weight else 'No weight log' }}</div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap mb-3">
+        <span class="type-badge {{ 'pt' if c.role == 'pt_client' else 'member' }}">{{ 'PT' if c.role == 'pt_client' else 'Member' }}</span>
+        <span class="risk-badge {{ risk.level|lower }}">{{ risk.level }} Risk</span>
+        {% if c.is_checked_in %}<span class="badge-pill green">In Gym</span>{% endif %}
+        {% if c.active_membership %}
+          <span class="badge-pill {{ 'red' if c.active_membership.days_remaining < 7 else 'blue' }}">
+            {{ c.active_membership.days_remaining }}d left
+          </span>
+        {% else %}
+          <span class="badge-pill red">Expired</span>
+        {% endif %}
+      </div>
+
+      <div class="client-stats mb-3">
+        <div><span class="muted small">Last Visit</span><br>
+          <span class="small">{{ c.last_visit.strftime('%d %b') if c.last_visit else 'Never' }}</span>
+        </div>
+        <div><span class="muted small">Payment</span><br>
+          {% if c.pending_payment %}
+            <span class="small text-danger">{{ c.pending_payment.status.title() }}</span>
+          {% else %}
+            <span class="small text-success">Clear</span>
+          {% endif %}
+        </div>
+        <div><span class="muted small">Monthly</span><br>
+          <span class="small">{{ risk.monthly_visits }} visits</span>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <a href="/trainer/clients/{{ c.id }}" class="btn-xs secondary flex-grow-1 text-center">
+          <i class="bi bi-eye"></i> View
+        </a>
+        <a href="/trainer/clients/{{ c.id }}/workout" class="btn-xs secondary flex-grow-1 text-center">
+          <i class="bi bi-calendar2-week"></i> Plan
+        </a>
+        {% if c.is_checked_in %}
+          <form action="/trainer/clients/{{ c.id }}/checkout" method="POST" class="d-inline">
+            <button class="btn-xs danger"><i class="bi bi-box-arrow-right"></i></button>
+          </form>
+        {% else %}
+          <form action="/trainer/clients/{{ c.id }}/checkin" method="POST" class="d-inline">
+            <button class="btn-xs success"><i class="bi bi-box-arrow-in-right"></i></button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="empty-state"><p>No clients assigned to you yet.</p></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

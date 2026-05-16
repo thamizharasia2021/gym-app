@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}My Progress — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title"><i class="bi bi-graph-up-arrow text-accent"></i> My Progress</h2>
+    <p class="page-sub">{{ user.name }}
+      {% if user.is_premium %}<span class="badge-small" style="background:#ffd700;color:#333">★ Premium</span>{% endif %}
+    </p>
+  </div>
+</div>
+
+{% if not user.is_premium %}
+<div class="card-panel" style="border:2px dashed #ffd700">
+  <div class="p-4 text-center">
+    <i class="bi bi-lock-fill fs-1" style="color:#ffd700"></i>
+    <p class="mt-3" style="font-size:1.05rem;font-weight:600">Progress tracking is a Premium feature</p>
+    <p class="muted">Unlock weight trends, session history, nutrition averages, and volume tracking.</p>
+    <form method="POST" action="/member/subscribe-premium"
+          onsubmit="return confirm('Activate Premium for ₹200/month?')">
+      <button type="submit" class="btn-accent" style="background:#ffd700;color:#333;border:none;font-weight:700">
+        <i class="bi bi-stars"></i> Go Premium — ₹200/month
+      </button>
+    </form>
+  </div>
+</div>
+{% else %}
+
+<!-- KPI Cards -->
+<div class="kpi-grid mb-4" style="grid-template-columns:repeat(4,1fr)">
+  <div class="kpi-card green">
+    <div class="kpi-icon"><i class="bi bi-clipboard-check-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ session_count }}</div>
+      <div class="kpi-label">Sessions Done</div>
+      <div class="kpi-sub">Last 20 recorded</div>
+    </div>
+  </div>
+  <div class="kpi-card blue">
+    <div class="kpi-icon"><i class="bi bi-clock-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ avg_duration }}</div>
+      <div class="kpi-label">Avg Duration (min)</div>
+    </div>
+  </div>
+  <div class="kpi-card gold">
+    <div class="kpi-icon"><i class="bi bi-fire"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ avg_calories }}</div>
+      <div class="kpi-label">Avg Daily Calories</div>
+      <div class="kpi-sub">Last 30 days</div>
+    </div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-icon"><i class="bi bi-bar-chart-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ total_volume|int }}</div>
+      <div class="kpi-label">Total Volume (kg)</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-activity text-accent"></i> Weight Progress</span></div>
+      {% if weight_data.labels %}
+      <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
+      {% else %}
+      <div class="empty-state">
+        <p>No weight entries yet. Log weight from your dashboard.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-graph-up text-accent"></i> Session Volume Trend</span></div>
+      {% if sessions %}
+      <div class="chart-wrap"><canvas id="volumeChart"></canvas></div>
+      {% else %}
+      <div class="empty-state"><p>No sessions recorded yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Session History -->
+{% if sessions %}
+<div class="card-panel mb-4">
+  <div class="panel-header">
+    <span><i class="bi bi-clock-history text-accent"></i> Session History</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Duration</th>
+          <th>Volume</th>
+          <th>Calories</th>
+          <th>Trainer Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr>
+          <td>{{ s.date.strftime('%d %b %Y') }}</td>
+          <td class="muted">{{ s.duration_min|string + ' min' if s.duration_min else '—' }}</td>
+          <td>
+            {% if s.total_volume_kg %}
+            <span style="color:#e94560;font-weight:600">{{ s.total_volume_kg }} kg</span>
+            {% else %}—{% endif %}
+          </td>
+          <td class="muted">{{ s.calories_burned|int|string + ' kcal' if s.calories_burned else '—' }}</td>
+          <td class="muted small">{{ s.trainer_remarks[:80] if s.trainer_remarks else '—' }}{% if s.trainer_remarks and s.trainer_remarks|length > 80 %}…{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card-panel mb-4">
+  <div class="empty-state">
+    <i class="bi bi-clipboard fs-2 muted"></i>
+    <p>No signed-off sessions yet. Sessions are recorded by your trainer after each workout.</p>
+  </div>
+</div>
+{% endif %}
+
+<!-- Body Stats Panel -->
+{% if user.current_weight or user.weight_logs %}
+<div class="card-panel">
+  <div class="panel-header"><span><i class="bi bi-person-fill text-accent"></i> Body Stats</span></div>
+  <div class="p-3">
+    <div class="row g-3">
+      <div class="col-md-3 text-center">
+        <div style="font-size:2rem;font-weight:700;color:#f5a623">{{ user.current_weight or '—' }}</div>
+        <div class="muted small">Current Weight (kg)</div>
+      </div>
+      {% if user.weight_logs|length >= 2 %}
+      {% set first_w = user.weight_logs[0].weight %}
+      {% set last_w = user.current_weight %}
+      {% set diff = last_w - first_w %}
+      <div class="col-md-3 text-center">
+        <div style="font-size:2rem;font-weight:700;color:{% if diff < 0 %}#4caf50{% elif diff > 0 %}#e94560{% else %}#aab{% endif %}">
+          {% if diff > 0 %}+{% endif %}{{ diff|round(1) }}
+        </div>
+        <div class="muted small">Change from First Log</div>
+      </div>
+      {% endif %}
+      <div class="col-md-3 text-center">
+        <div style="font-size:2rem;font-weight:700">{{ user.weight_logs|length }}</div>
+        <div class="muted small">Weight Logs</div>
+      </div>
+      {% if user.age and user.current_weight %}
+      <div class="col-md-3 text-center">
+        <div style="font-size:1.1rem;font-weight:700" class="muted">
+          <a href="/member/calorie-calculator" class="link">Calorie Calc</a>
+        </div>
+        <div class="muted small">Estimate daily needs</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if user.is_premium %}
+<script>
+{% if weight_data.labels %}
+const wd = {{ weight_data | tojson }};
+new Chart(document.getElementById('weightChart'), {
+  type: 'line',
+  data: {
+    labels: wd.labels,
+    datasets: [{ label: 'Weight (kg)', data: wd.data,
+      borderColor: '#f5a623', backgroundColor: 'rgba(245,166,35,0.1)',
+      fill: true, tension: 0.4, pointBackgroundColor: '#f5a623' }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#aab'}}},
+    scales:{x:{ticks:{color:'#aab'},grid:{color:'#2a2a3a'}},
+            y:{ticks:{color:'#aab'},grid:{color:'#2a2a3a'}}} }
+});
+{% endif %}
+{% if sessions %}
+const sessLabels = [{% for s in sessions|reverse %}"{{ s.date.strftime('%d %b') }}"{% if not loop.last %},{% endif %}{% endfor %}];
+const sessVol    = [{% for s in sessions|reverse %}{{ s.total_volume_kg or 0 }}{% if not loop.last %},{% endif %}{% endfor %}];
+new Chart(document.getElementById('volumeChart'), {
+  type: 'bar',
+  data: {
+    labels: sessLabels,
+    datasets: [{ label: 'Volume (kg)', data: sessVol,
+      backgroundColor: 'rgba(233,69,96,0.7)', borderColor: '#e94560', borderRadius: 5 }]
+  },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#aab'}}},
+    scales:{x:{ticks:{color:'#aab',maxRotation:45},grid:{color:'#2a2a3a'}},
+            y:{beginAtZero:true,ticks:{color:'#aab'},grid:{color:'#2a2a3a'}}} }
+});
+{% endif %}
+</script>
+{% endif %}
+{% endblock %}

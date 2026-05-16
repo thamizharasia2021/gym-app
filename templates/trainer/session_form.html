@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Sign Off Session — {{ client.name }}{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title"><i class="bi bi-pen-fill text-accent"></i> Session Sign-Off</h2>
+    <p class="page-sub">{{ client.name }}</p>
+  </div>
+  <a href="/trainer/clients/{{ client.id }}" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+{% if msg %}
+<div class="alert-flash success"><i class="bi bi-check-circle-fill"></i> {{ msg.replace('+', ' ') }}</div>
+{% endif %}
+
+<div class="row g-4">
+  <!-- Session Form -->
+  <div class="col-lg-7">
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-clipboard-check-fill text-accent"></i> Record Session</span></div>
+      <form action="/trainer/clients/{{ client.id }}/session/create" method="POST" id="sessionForm" class="p-3">
+
+        <div class="form-grid-2 mb-3">
+          <div class="form-group">
+            <label>Session Date <span class="text-danger">*</span></label>
+            <input type="date" name="session_date" class="form-input" value="{{ today }}" required>
+          </div>
+          <div class="form-group">
+            <label>Duration (min)</label>
+            <input type="number" name="duration_min" class="form-input" placeholder="60" min="1" max="300">
+          </div>
+          <div class="form-group">
+            <label>Calories Burned (est.)</label>
+            <input type="number" name="calories_burned" class="form-input" placeholder="350" step="10">
+          </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label>Trainer Remarks</label>
+          <textarea name="trainer_remarks" class="form-input" rows="2"
+                    placeholder="e.g. Great form on squats. Increased bench by 5kg."></textarea>
+        </div>
+
+        <!-- Set-by-set log -->
+        <h6 class="section-label mb-2"><i class="bi bi-table text-accent"></i> Exercise Sets (optional)</h6>
+        <div id="setsContainer">
+          <!-- Rows injected from plan or manually added -->
+        </div>
+        <button type="button" class="btn-outline mt-2" onclick="addSetRow()">
+          <i class="bi bi-plus-lg"></i> Add Set
+        </button>
+
+        <div class="form-actions mt-4">
+          <button type="submit" class="btn-accent px-5">
+            <i class="bi bi-check-circle-fill"></i> Sign Off Session
+          </button>
+          <a href="/trainer/clients/{{ client.id }}" class="btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sidebar: Plan + Recent Sessions -->
+  <div class="col-lg-5">
+    <!-- Quick-load from plan -->
+    {% if plan_exercises %}
+    <div class="card-panel mb-3">
+      <div class="panel-header"><span><i class="bi bi-calendar2-week-fill text-accent"></i> Load from Plan</span></div>
+      <div class="p-3">
+        {% set days_seen = [] %}
+        {% for ex in plan_exercises %}
+          {% if ex.day_label not in days_seen %}
+            {% set _ = days_seen.append(ex.day_label) %}
+            <button type="button" class="btn-outline mb-1"
+                    onclick="loadDay('{{ ex.day_label }}')">
+              {{ ex.day_label }}{% if ex.day_focus %} — {{ ex.day_focus }}{% endif %}
+            </button>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Sessions -->
+    {% if recent_sessions %}
+    <div class="card-panel">
+      <div class="panel-header"><span><i class="bi bi-clock-history text-accent"></i> Recent Sessions</span></div>
+      {% for s in recent_sessions %}
+      <div class="d-flex align-items-center gap-2 px-3 py-2" style="border-bottom:1px solid var(--border)">
+        <div class="flex-grow-1">
+          <div class="fw-medium small">{{ s.date.strftime('%d %b %Y') }}</div>
+          <div class="muted" style="font-size:.75rem">
+            {% if s.duration_min %}{{ s.duration_min }} min{% endif %}
+            {% if s.total_volume_kg %}· {{ s.total_volume_kg }} kg vol{% endif %}
+            {% if s.calories_burned %}· {{ s.calories_burned|int }} kcal{% endif %}
+          </div>
+          {% if s.trainer_remarks %}
+          <div class="muted small">{{ s.trainer_remarks[:80] }}{% if s.trainer_remarks|length > 80 %}…{% endif %}</div>
+          {% endif %}
+        </div>
+        <span class="badge-pill green"><i class="bi bi-check-lg"></i> Signed Off</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+.set-row { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr auto; gap:6px; align-items:center; margin-bottom:6px; }
+.set-row input, .set-row select { font-size:.8rem; padding:5px 8px; }
+</style>
+
+{% endblock %}
+{% block scripts %}
+<script>
+// Plan data from server
+const planDays = {{ {} | tojson }};
+{% if plan_exercises %}
+const planExercises = [
+  {% for ex in plan_exercises %}
+  { day: "{{ ex.day_label }}", name: {{ ex.exercise_name | tojson }},
+    sets: {{ ex.sets or 3 }}, reps: {{ ex.reps | tojson if ex.reps else '"10"' }},
+    weight: {{ ex.weight_prescribed | tojson if ex.weight_prescribed else '""' }} },
+  {% endfor %}
+];
+{% else %}
+const planExercises = [];
+{% endif %}
+
+let setIdx = 0;
+
+function addSetRow(name='', plannedReps='', actualReps='', plannedWt='', actualWt='', status='done') {
+  setIdx++;
+  const container = document.getElementById('setsContainer');
+  const div = document.createElement('div');
+  div.className = 'set-row';
+  div.innerHTML = `
+    <input type="text" name="exercise_name_${setIdx}" class="form-input" placeholder="Exercise" value="${name}" required>
+    <input type="number" name="planned_reps_${setIdx}" class="form-input" placeholder="Plan reps" value="${plannedReps}" min="1">
+    <input type="number" name="actual_reps_${setIdx}" class="form-input" placeholder="Done reps" value="${actualReps}" min="0">
+    <input type="number" name="planned_weight_${setIdx}" class="form-input" placeholder="Plan kg" step="0.5" value="${plannedWt}">
+    <input type="number" name="actual_weight_${setIdx}" class="form-input" placeholder="Done kg" step="0.5" value="${actualWt}">
+    <button type="button" onclick="this.parentElement.remove()" class="btn-xs danger" title="Remove">✕</button>
+  `;
+  container.appendChild(div);
+}
+
+function loadDay(day) {
+  document.getElementById('setsContainer').innerHTML = '';
+  setIdx = 0;
+  const exercises = planExercises.filter(e => e.day === day);
+  exercises.forEach(ex => {
+    const sets = ex.sets || 3;
+    for (let s = 1; s <= sets; s++) {
+      const wt = ex.weight ? ex.weight.replace(/[^0-9.]/g, '') : '';
+      const reps = ex.reps ? ex.reps.split(/[-–]/)[0].trim() : '';
+      addSetRow(ex.name, reps, '', wt, '');
+    }
+  });
+}
+</script>
+{% endblock %}

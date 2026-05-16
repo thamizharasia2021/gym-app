@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Reports — GymTrack{% endblock %}
+{% block content %}
+
+<h4 class="fw-bold mb-4">Reports & Analytics</h4>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="card stat-card h-100">
+      <div class="card-body text-center">
+        <i class="bi bi-people-fill stat-icon text-primary"></i>
+        <div class="stat-number">{{ total_clients }}</div>
+        <div class="stat-label">Total Clients</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="card stat-card h-100">
+      <div class="card-body text-center">
+        <i class="bi bi-patch-check-fill stat-icon text-success"></i>
+        <div class="stat-number">{{ active_count }}</div>
+        <div class="stat-label">Active Members</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="card stat-card h-100">
+      <div class="card-body text-center">
+        <i class="bi bi-calendar-day stat-icon text-info"></i>
+        <div class="stat-number">{{ today_visits }}</div>
+        <div class="stat-label">Today's Visits</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="card stat-card h-100">
+      <div class="card-body text-center">
+        <i class="bi bi-calendar-week stat-icon text-warning"></i>
+        <div class="stat-number">{{ week_visits }}</div>
+        <div class="stat-label">This Week's Visits</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold">Membership Breakdown</div>
+      <div class="card-body">
+        {% for plan, count in membership_counts.items() %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="fw-medium">{{ plan }}</span>
+            <span class="text-muted">{{ count }} clients</span>
+          </div>
+          <div class="progress" style="height: 10px;">
+            <div class="progress-bar bg-accent" role="progressbar"
+                 style="width: {% if total_clients > 0 %}{{ (count / total_clients * 100)|int }}{% else %}0{% endif %}%">
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+
+        <hr>
+        <div class="d-flex justify-content-between">
+          <span>Active</span>
+          <span class="badge bg-success">{{ active_count }}</span>
+        </div>
+        <div class="d-flex justify-content-between mt-2">
+          <span>Expired</span>
+          <span class="badge bg-danger">{{ expired_count }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+        <span>Expiring Soon <span class="badge bg-warning text-dark ms-1">{{ expiring_soon|length }}</span></span>
+        <small class="text-muted">Within 7 days</small>
+      </div>
+      <div class="card-body p-0">
+        {% if expiring_soon %}
+        <ul class="list-group list-group-flush">
+          {% for client in expiring_soon %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <a href="{{ url_for('client_detail', client_id=client.id) }}" class="text-decoration-none fw-medium">
+                {{ client.name }}
+              </a>
+              <div class="small text-muted">{{ client.membership_type }}</div>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-warning text-dark">
+                Expires {{ client.membership_end.strftime('%d %b') }}
+              </span>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+          <i class="bi bi-check-circle fs-2 text-success"></i>
+          <p class="mt-2 mb-0">No memberships expiring in the next 7 days.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

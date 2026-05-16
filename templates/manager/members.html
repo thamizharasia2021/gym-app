@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Members — tarvos.fit{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Members</h2>
+    <p class="page-sub">{{ members_data|length }} member(s)</p>
+  </div>
+  <form method="GET" action="/manager/members" class="d-flex gap-2">
+    <input type="text" name="search" value="{{ search }}" class="form-input" placeholder="Search name or phone…" style="width:220px">
+    <button type="submit" class="btn-accent"><i class="bi bi-search"></i></button>
+    {% if search %}<a href="/manager/members" class="btn-outline">Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="card-panel">
+  {% if members_data %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Phone</th>
+          <th>Membership</th>
+          <th>Days Left</th>
+          <th>Last Visit</th>
+          <th>Payment</th>
+          <th>Risk</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in members_data %}
+        {% set m = item.user %}
+        {% set risk = item.risk %}
+        {% set mem = m.active_membership %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="mini-avatar">{{ m.name[0].upper() }}</div>
+              <div>
+                <div class="fw-600">{{ m.name }}</div>
+                <div class="muted small">{{ m.role.replace('_',' ').title() }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="muted">{{ m.phone }}</td>
+          <td>
+            {% if mem %}
+            <span class="badge-small" style="background:rgba(16,185,129,.12);color:#10b981">
+              {{ mem.plan.upper() }}
+            </span>
+            {% else %}
+            <span class="badge-small" style="background:rgba(204,0,0,.12);color:var(--crimson)">No Plan</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if mem %}
+              {% set dr = mem.days_remaining %}
+              <span class="fw-600 {% if dr <= 7 %}text-danger{% elif dr <= 14 %}text-warning{% endif %}">
+                {{ dr }}d
+              </span>
+            {% else %}—{% endif %}
+          </td>
+          <td class="muted small">
+            {{ m.last_visit.strftime('%d %b %Y') if m.last_visit else 'Never' }}
+          </td>
+          <td>
+            {% set pp = m.pending_payment %}
+            {% if pp %}
+              <span class="badge-small {% if pp.status=='overdue' %}badge-danger{% else %}badge-warning{% endif %}">
+                {{ pp.status.title() }} ₹{{ pp.amount|int }}
+              </span>
+            {% else %}
+              <span class="badge-small badge-success">Clear</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge-small
+              {% if risk.level == 'High' %}badge-danger
+              {% elif risk.level == 'Medium' %}badge-warning
+              {% else %}badge-success{% endif %}">
+              {{ risk.level }}
+            </span>
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              {% if m.is_checked_in %}
+              <form action="/manager/members/{{ m.id }}/checkout" method="POST">
+                <button class="btn-outline btn-sm" title="Check Out">
+                  <i class="bi bi-box-arrow-right"></i>
+                </button>
+              </form>
+              {% else %}
+              <form action="/manager/members/{{ m.id }}/checkin" method="POST">
+                <button class="btn-outline btn-sm" title="Check In">
+                  <i class="bi bi-box-arrow-in-right"></i>
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted p-4 text-center">
+    {% if search %}No members match "{{ search }}".{% else %}No members found.{% endif %}
+  </p>
+  {% endif %}
+</div>
+
+<style>
+.mini-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--crimson-dim), var(--crimson));
+  color: #fff; font-weight: 700; font-size: .85rem;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.badge-danger  { background: rgba(204,0,0,.15); color: var(--crimson); }
+.badge-warning { background: rgba(245,158,11,.15); color: var(--accent2); }
+.badge-success { background: rgba(16,185,129,.15); color: #10b981; }
+.text-danger   { color: var(--crimson) !important; }
+.text-warning  { color: var(--accent2) !important; }
+</style>
+{% endblock %}

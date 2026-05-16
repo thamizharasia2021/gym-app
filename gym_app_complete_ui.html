@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitTrack Pro — Gym Management</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-serif: Georgia, 'Times New Roman', serif;
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f7f6f3;
+    --color-background-tertiary: #efede8;
+    --color-border-tertiary: #e4e1da;
+    --color-border-secondary: #cbc8c0;
+    --color-text-primary: #1a1916;
+    --color-text-secondary: #6b6964;
+    --color-text-tertiary: #9c9893;
+    --border-radius-md: 6px;
+    --border-radius-lg: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); background: var(--color-background-tertiary); }
+
+  .app { display: flex; height: 100vh; min-height: 600px; overflow: hidden; }
+
+  .sidebar { width: 220px; min-width: 220px; background: var(--color-background-primary); border-right: 0.5px solid var(--color-border-tertiary); display: flex; flex-direction: column; overflow-y: auto; }
+
+  .sidebar-logo { padding: 16px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .sidebar-logo h1 { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+  .sidebar-logo p { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+
+  .nav-section { padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .nav-label { font-size: 10px; font-weight: 500; color: var(--color-text-tertiary); padding: 6px 16px 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .nav-item { display: flex; align-items: center; gap: 8px; padding: 7px 16px; cursor: pointer; font-size: 13px; color: var(--color-text-secondary); border-left: 2px solid transparent; transition: all 0.15s; }
+  .nav-item:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .nav-item.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-left: 2px solid #378ADD; font-weight: 500; }
+  .nav-icon { width: 14px; height: 14px; opacity: 0.7; }
+
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  .topbar { background: var(--color-background-primary); border-bottom: 0.5px solid var(--color-border-tertiary); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+  .topbar h2 { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+  .content { padding: 20px; flex: 1; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .metric-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px; }
+  .metric-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .metric-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .metric-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 3px; }
+  .metric-up { color: #1D9E75; }
+  .metric-down { color: #D85A30; }
+
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px; margin-bottom: 16px; }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+  .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); text-align: left; padding: 6px 10px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  td { padding: 9px 10px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--color-background-secondary); }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+  .badge-green { background: #EAF3DE; color: #3B6D11; }
+  .badge-blue { background: #E6F1FB; color: #185FA5; }
+  .badge-amber { background: #FAEEDA; color: #854F0B; }
+  .badge-red { background: #FCEBEB; color: #A32D2D; }
+  .badge-gray { background: #F1EFE8; color: #5F5E5A; }
+  .badge-purple { background: #EEEDFE; color: #3C3489; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; font-size: 12px; cursor: pointer; color: var(--color-text-primary); font-family: var(--font-sans); transition: all 0.15s; }
+  .btn:hover { background: var(--color-background-secondary); }
+  .btn-primary { background: #185FA5; color: white; border-color: #185FA5; }
+  .btn-primary:hover { background: #0C447C; }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+  .btn-danger { background: #FCEBEB; color: #A32D2D; border-color: #f5c2c2; }
+  .btn-danger:hover { background: #f5c2c2; }
+  .btn-success { background: #EAF3DE; color: #3B6D11; border-color: #c3dea5; }
+
+  .search-bar { display: flex; align-items: center; gap: 8px; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 6px 10px; font-size: 13px; color: var(--color-text-secondary); width: 200px; }
+
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; }
+  .av-blue { background: #E6F1FB; color: #185FA5; }
+  .av-teal { background: #E1F5EE; color: #0F6E56; }
+  .av-purple { background: #EEEDFE; color: #3C3489; }
+  .av-coral { background: #FAECE7; color: #993C1D; }
+  .av-amber { background: #FAEEDA; color: #854F0B; }
+
+  .progress-bar { background: var(--color-background-secondary); border-radius: 4px; height: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; }
+
+  .exercise-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px; margin-bottom: 10px; }
+  .exercise-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .exercise-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .sets-table { width: 100%; font-size: 12px; }
+  .sets-table th { font-size: 10px; padding: 4px 6px; }
+  .sets-table td { padding: 5px 6px; }
+
+  .set-done { background: #EAF3DE; color: #3B6D11; padding: 3px 8px; border-radius: 4px; font-size: 11px; }
+  .set-pending { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; color: var(--color-text-secondary); }
+  .set-active { background: #E6F1FB; color: #185FA5; padding: 3px 8px; border-radius: 4px; font-size: 11px; }
+
+  .member-mobile { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 16px; max-width: 260px; border: 0.5px solid var(--color-border-tertiary); }
+
+  .alert-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; min-width: 8px; }
+
+  .chart-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+  .chart-bar-label { width: 80px; color: var(--color-text-secondary); font-size: 11px; text-align: right; }
+  .chart-bar-track { flex: 1; background: var(--color-background-secondary); border-radius: 3px; height: 18px; overflow: hidden; }
+  .chart-bar-fill { height: 100%; border-radius: 3px; display: flex; align-items: center; padding-left: 6px; font-size: 10px; color: white; }
+
+  .form-row { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; display: block; }
+  .form-input { width: 100%; padding: 7px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 13px; background: var(--color-background-primary); color: var(--color-text-primary); font-family: var(--font-sans); }
+  .form-select { width: 100%; padding: 7px 10px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 13px; background: var(--color-background-primary); color: var(--color-text-primary); font-family: var(--font-sans); }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+
+  .tab-nav { display: flex; gap: 0; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 16px; }
+  .tab { padding: 8px 14px; font-size: 12px; cursor: pointer; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -0.5px; }
+  .tab.active { color: #185FA5; border-bottom-color: #185FA5; font-weight: 500; }
+
+  .checklist-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .checklist-item:last-child { border-bottom: none; }
+  .checkbox { width: 14px; height: 14px; border-radius: 3px; border: 0.5px solid var(--color-border-secondary); display: inline-flex; align-items: center; justify-content: center; font-size: 9px; }
+  .checkbox.checked { background: #185FA5; border-color: #185FA5; color: white; }
+
+  .diet-macro { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .diet-macro-label { font-size: 12px; color: var(--color-text-secondary); width: 70px; }
+  .diet-macro-bar { flex: 1; margin: 0 10px; }
+  .diet-macro-value { font-size: 12px; font-weight: 500; color: var(--color-text-primary); width: 70px; text-align: right; }
+
+  .session-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 13px; }
+  .session-row:last-child { border-bottom: none; }
+
+  .stat-ring { display: flex; gap: 16px; }
+  .ring-stat { text-align: center; }
+  .ring-val { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+  .ring-lbl { font-size: 10px; color: var(--color-text-secondary); margin-top: 2px; }
+
+  .owner-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px; }
+  .kpi-label { font-size: 10px; color: var(--color-text-secondary); }
+  .kpi-value { font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin: 3px 0; }
+  .kpi-trend { font-size: 11px; }
+
+  .equip-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 13px; }
+  .equip-row:last-child { border-bottom: none; }
+  .equip-icon { width: 30px; height: 30px; border-radius: var(--border-radius-md); background: var(--color-background-secondary); display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+
+  .floor-member { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px; margin-bottom: 8px; }
+  .floor-member-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .floor-sets { display: flex; gap: 4px; flex-wrap: wrap; }
+  .floor-set { padding: 2px 6px; border-radius: 3px; font-size: 10px; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--color-background-primary); border-radius: var(--border-radius-lg); padding: 24px; width: 520px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.2); }
+  .modal-wide { width: 680px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .modal-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+  .modal-close { background: none; border: none; font-size: 18px; cursor: pointer; color: var(--color-text-secondary); line-height: 1; padding: 2px 6px; }
+  .modal-close:hover { color: var(--color-text-primary); }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; padding-top: 14px; border-top: 0.5px solid var(--color-border-tertiary); }
+
+  /* CSV drop zone */
+  .csv-zone { border: 1.5px dashed var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 28px; text-align: center; cursor: pointer; margin-bottom: 14px; transition: border-color 0.15s; }
+  .csv-zone:hover { border-color: #185FA5; }
+  .csv-zone-icon { font-size: 28px; margin-bottom: 8px; }
+  .csv-zone-text { font-size: 13px; color: var(--color-text-secondary); }
+  .csv-zone-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 4px; }
+
+  /* Equipment status colours */
+  .status-operational { color: #3B6D11; }
+  .status-maintenance { color: #854F0B; }
+  .status-retired { color: #A32D2D; }
+
+  /* Trainer card */
+  .trainer-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 20px; text-align: center; }
+
+  @media (max-width: 700px) {
+    .sidebar { width: 44px; min-width: 44px; }
+    .nav-label, .nav-item span { display: none; }
+    .sidebar-logo p, .sidebar-logo h1 { display: none; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .owner-kpi { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <h1>FitTrack Pro</h1>
+      <p>Gym Management</p>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="showPage('owner')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor" opacity="0.9"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor" opacity="0.9"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor" opacity="0.9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" opacity="0.9"/></svg>
+        <span>Owner dashboard</span>
+      </div>
+      <div class="nav-item" onclick="showPage('trainer')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" fill="currentColor" opacity="0.9"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+        <span>Trainer floor</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Setup</div>
+      <div class="nav-item" onclick="showPage('equipment')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="5" width="14" height="6" rx="1.5" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="3" y="3" width="2" height="2" rx="0.5" fill="currentColor"/><rect x="11" y="3" width="2" height="2" rx="0.5" fill="currentColor"/><rect x="3" y="11" width="2" height="2" rx="0.5" fill="currentColor"/><rect x="11" y="11" width="2" height="2" rx="0.5" fill="currentColor"/></svg>
+        <span>Equipment</span>
+      </div>
+      <div class="nav-item" onclick="showPage('exercises')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 8h2M12 8h2M4 8l2-3 4 6 2-3" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>
+        <span>Exercises</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">People</div>
+      <div class="nav-item" onclick="showPage('members')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5" r="2.5" fill="currentColor" opacity="0.9"/><path d="M1 14c0-2.8 2.2-5 5-5s5 2.2 5 5" stroke="currentColor" stroke-width="1.3" fill="none"/><circle cx="12" cy="5" r="2" fill="currentColor" opacity="0.5"/><path d="M12 10c1.7 0 3 1.3 3 3" stroke="currentColor" stroke-width="1.3" fill="none" opacity="0.5"/></svg>
+        <span>Members</span>
+      </div>
+      <div class="nav-item" onclick="showPage('trainers')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" fill="currentColor" opacity="0.9"/><rect x="9" y="2" width="5" height="5" rx="1" fill="currentColor" opacity="0.5"/><rect x="2" y="9" width="5" height="5" rx="1" fill="currentColor" opacity="0.5"/><rect x="9" y="9" width="5" height="5" rx="1" fill="currentColor" opacity="0.5"/></svg>
+        <span>Trainers</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Workouts</div>
+      <div class="nav-item" onclick="showPage('assign')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M5 8h6M8 5v6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <span>Assign workout</span>
+      </div>
+      <div class="nav-item" onclick="showPage('session')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M8 5v3l2 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <span>Live session</span>
+      </div>
+      <div class="nav-item" onclick="showPage('signoff')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+        <span>Sign off</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">PT Members</div>
+      <div class="nav-item" onclick="showPage('diet')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 2C5.8 2 4 4 4 7c0 2.5 1.5 4.5 3.5 5.5L8 14l.5-1.5C10.5 11.5 12 9.5 12 7c0-3-1.8-5-4-5z" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+        <span>Diet log</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Analytics</div>
+      <div class="nav-item" onclick="showPage('analytics')">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 12L5 8l3 2 3-5 3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg>
+        <span>Analytics</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- OWNER DASHBOARD -->
+    <div id="page-owner" class="page active">
+      <div class="topbar">
+        <h2>Owner dashboard</h2>
+        <div class="topbar-actions">
+          <span style="font-size: 12px; color: var(--color-text-secondary);">Thu 02 Apr 2026</span>
+        </div>
+      </div>
+      <div class="content">
+        <div class="owner-kpi" style="margin-bottom: 16px;">
+          <div class="kpi-card"><div class="kpi-label">Total members</div><div class="kpi-value">824</div><div class="kpi-trend metric-up">+18 this month</div></div>
+          <div class="kpi-card"><div class="kpi-label">Active today</div><div class="kpi-value">87</div><div class="kpi-trend" style="color: var(--color-text-secondary);">91 sessions</div></div>
+          <div class="kpi-card"><div class="kpi-label">Monthly revenue</div><div class="kpi-value">₹4.8L</div><div class="kpi-trend metric-up">+7% vs last</div></div>
+          <div class="kpi-card"><div class="kpi-label">Retention rate</div><div class="kpi-value">97%</div><div class="kpi-trend metric-up">+2% vs last</div></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">Membership health</div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Active</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:92%; background:#185FA5;">824</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Inactive</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:18%; background:#888780;">48</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">At risk</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:10%; background:#D85A30;">24</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Expiring</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:20%; background:#EF9F27;">48</div></div></div>
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 0.5px solid var(--color-border-tertiary);">
+              <div style="font-size: 11px; color: var(--color-text-secondary); margin-bottom: 6px;">Plan distribution</div>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <span class="badge badge-blue">Basic 312</span>
+                <span class="badge badge-purple">Standard 298</span>
+                <span class="badge badge-amber">Premium 156</span>
+                <span class="badge badge-green">PT 58</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Action items</div>
+            <div class="alert-item"><div class="alert-dot" style="background:#D85A30;"></div><div><div style="font-size: 13px; font-weight: 500; color: var(--color-text-primary);">Ravi overloaded</div><div style="font-size: 11px; color: var(--color-text-secondary);">112 members assigned — consider reassigning 15</div></div></div>
+            <div class="alert-item"><div class="alert-dot" style="background:#EF9F27;"></div><div><div style="font-size: 13px; font-weight: 500; color: var(--color-text-primary);">48 memberships expiring</div><div style="font-size: 11px; color: var(--color-text-secondary);">Send renewal reminders this week</div></div></div>
+            <div class="alert-item"><div class="alert-dot" style="background:#EF9F27;"></div><div><div style="font-size: 13px; font-weight: 500; color: var(--color-text-primary);">24 churn risk members</div><div style="font-size: 11px; color: var(--color-text-secondary);">No session in 2+ weeks</div></div></div>
+            <div class="alert-item"><div class="alert-dot" style="background:#D85A30;"></div><div><div style="font-size: 13px; font-weight: 500; color: var(--color-text-primary);">Treadmill #2 maintenance</div><div style="font-size: 11px; color: var(--color-text-secondary);">Service overdue by 3 days</div></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Trainer performance</div>
+          <table>
+            <thead><tr><th>Trainer</th><th>Members</th><th>Workload</th><th>Sessions/week</th><th>Retention</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-teal">AR</div> Arjun R</div></td><td>98</td><td><div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:65%;background:#1D9E75;"></div></div></td><td>42</td><td>98%</td><td><span class="badge badge-green">Top performer</span></td></tr>
+              <tr><td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-blue">ME</div> Meena E</div></td><td>88</td><td><div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:58%;background:#378ADD;"></div></div></td><td>38</td><td>95%</td><td><span class="badge badge-blue">Good</span></td></tr>
+              <tr><td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-coral">RV</div> Ravi V</div></td><td>112</td><td><div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:90%;background:#D85A30;"></div></div></td><td>52</td><td>91%</td><td><span class="badge badge-red">Overloaded</span></td></tr>
+              <tr><td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-purple">SK</div> Sana K</div></td><td>82</td><td><div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:54%;background:#7F77DD;"></div></div></td><td>35</td><td>96%</td><td><span class="badge badge-blue">Good</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRAINER FLOOR -->
+    <div id="page-trainer" class="page">
+      <div class="topbar">
+        <h2>Trainer floor view</h2>
+        <div class="topbar-actions">
+          <span class="badge badge-green">12 active</span>
+        </div>
+      </div>
+      <div class="content">
+        <div class="two-col">
+          <div>
+            <div class="floor-member">
+              <div class="floor-member-header">
+                <div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-blue">JK</div><div><div style="font-size:13px;font-weight:500;">John Kumar</div><div style="font-size:11px;color:var(--color-text-secondary);">Bench Press — Set 3/4</div></div></div>
+                <span class="badge badge-blue">Active</span>
+              </div>
+              <div class="floor-sets">
+                <div class="floor-set set-done">S1 ✓</div>
+                <div class="floor-set set-done">S2 ✓</div>
+                <div class="floor-set set-active">S3 Now</div>
+                <div class="floor-set" style="background:var(--color-background-primary);color:var(--color-text-tertiary);padding:2px 6px;border-radius:3px;font-size:10px;">S4</div>
+              </div>
+              <div style="margin-top:8px;display:flex;gap:6px;">
+                <button class="btn btn-sm" style="background:#1D9E75;color:white;border-color:#1D9E75;" onclick="markDone(this)">Mark done</button>
+                <button class="btn btn-sm">Edit reps</button>
+                <button class="btn btn-sm" style="color:#D85A30;">Failed</button>
+              </div>
+            </div>
+
+            <div class="floor-member">
+              <div class="floor-member-header">
+                <div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-teal">SR</div><div><div style="font-size:13px;font-weight:500;">Sarah Raj</div><div style="font-size:11px;color:var(--color-text-secondary);">Squat — Set 2/4 ⚠️ Plateau</div></div></div>
+                <span class="badge badge-amber">Alert</span>
+              </div>
+              <div class="floor-sets">
+                <div class="floor-set set-done">S1 ✓</div>
+                <div class="floor-set set-active">S2 Now</div>
+                <div class="floor-set" style="background:var(--color-background-primary);color:var(--color-text-tertiary);padding:2px 6px;border-radius:3px;font-size:10px;">S3</div>
+                <div class="floor-set" style="background:var(--color-background-primary);color:var(--color-text-tertiary);padding:2px 6px;border-radius:3px;font-size:10px;">S4</div>
+              </div>
+              <div style="margin-top:8px;display:flex;gap:6px;">
+                <button class="btn btn-sm" style="background:#1D9E75;color:white;border-color:#1D9E75;">Mark done</button>
+                <button class="btn btn-sm">Edit reps</button>
+                <button class="btn btn-sm" style="color:#D85A30;">Failed</button>
+              </div>
+            </div>
+
+            <div class="floor-member">
+              <div class="floor-member-header">
+                <div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-coral">MT</div><div><div style="font-size:13px;font-weight:500;">Mike Thomas</div><div style="font-size:11px;color:var(--color-text-secondary);">Deadlift — Set 1/3 🏆 PR!</div></div></div>
+                <span class="badge badge-purple">PR Alert</span>
+              </div>
+              <div class="floor-sets">
+                <div class="floor-set set-active">S1 Now</div>
+                <div class="floor-set" style="background:var(--color-background-primary);color:var(--color-text-tertiary);padding:2px 6px;border-radius:3px;font-size:10px;">S2</div>
+                <div class="floor-set" style="background:var(--color-background-primary);color:var(--color-text-tertiary);padding:2px 6px;border-radius:3px;font-size:10px;">S3</div>
+              </div>
+              <div style="margin-top:8px;display:flex;gap:6px;">
+                <button class="btn btn-sm" style="background:#1D9E75;color:white;border-color:#1D9E75;">Mark done</button>
+                <button class="btn btn-sm">Edit reps</button>
+                <button class="btn btn-sm" style="color:#D85A30;">Failed</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <div class="card-title">Alerts</div>
+              <div class="alert-item"><div class="alert-dot" style="background:#EF9F27;"></div><div><div style="font-size:12px;font-weight:500;">Sarah — Squat plateau 3 weeks</div><div style="font-size:11px;color:var(--color-text-secondary);">No weight increase in 3 consecutive weeks</div></div></div>
+              <div class="alert-item"><div class="alert-dot" style="background:#7F77DD;"></div><div><div style="font-size:12px;font-weight:500;">Mike — New deadlift PR: 130kg</div><div style="font-size:11px;color:var(--color-text-secondary);">Previous: 120kg — 8.3% improvement</div></div></div>
+              <div class="alert-item"><div class="alert-dot" style="background:#D85A30;"></div><div><div style="font-size:12px;font-weight:500;">Lisa — Absent (3rd day)</div><div style="font-size:11px;color:var(--color-text-secondary);">Last session was 6 days ago</div></div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Today's sessions</div>
+              <div class="session-row"><div class="avatar av-blue" style="width:24px;height:24px;font-size:10px;">JK</div><div style="flex:1;"><div style="font-size:12px;">John Kumar</div><div style="font-size:11px;color:var(--color-text-secondary);">Chest Day</div></div><span class="badge badge-blue">Active</span></div>
+              <div class="session-row"><div class="avatar av-teal" style="width:24px;height:24px;font-size:10px;">SR</div><div style="flex:1;"><div style="font-size:12px;">Sarah Raj</div><div style="font-size:11px;color:var(--color-text-secondary);">Leg Day</div></div><span class="badge badge-amber">Alert</span></div>
+              <div class="session-row"><div class="avatar av-purple" style="width:24px;height:24px;font-size:10px;">RK</div><div style="flex:1;"><div style="font-size:12px;">Raj Kumar</div><div style="font-size:11px;color:var(--color-text-secondary);">Shoulder Day</div></div><span class="badge badge-green">Signed ✓</span></div>
+              <div class="session-row"><div class="avatar av-amber" style="width:24px;height:24px;font-size:10px;">LM</div><div style="flex:1;"><div style="font-size:12px;">Lisa Mary</div><div style="font-size:11px;color:var(--color-text-secondary);">—</div></div><span class="badge badge-red">Absent</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EQUIPMENT -->
+    <div id="page-equipment" class="page">
+      <div class="topbar">
+        <h2>Equipment inventory</h2>
+        <div class="topbar-actions">
+          <span id="equip-count" style="font-size:12px;color:var(--color-text-secondary);"></span>
+          <button class="btn btn-primary btn-sm" onclick="openEquipModal()">+ Add equipment</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="tab-nav" id="equip-tabs">
+          <div class="tab active" onclick="switchEquipTab('Machines',this)">Machines</div>
+          <div class="tab" onclick="switchEquipTab('Cardio',this)">Cardio</div>
+          <div class="tab" onclick="switchEquipTab('Free Weights',this)">Free Weights</div>
+          <div class="tab" onclick="switchEquipTab('Accessories',this)">Accessories</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="equip-category-title">Machines</span>
+            <span id="equip-category-count" class="badge badge-gray"></span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;"></th>
+                <th>Equipment name</th>
+                <th>Brand / Model</th>
+                <th>Spec</th>
+                <th>Units</th>
+                <th>Status</th>
+                <th style="width:100px;"></th>
+              </tr>
+            </thead>
+            <tbody id="equip-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXERCISES -->
+    <div id="page-exercises" class="page">
+      <div class="topbar">
+        <h2>Exercise library</h2>
+        <div class="topbar-actions">
+          <div class="search-bar">Search exercises...</div>
+          <button class="btn btn-primary btn-sm">+ Add exercise</button>
+        </div>
+      </div>
+      <div class="content">
+        <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+          <span class="badge badge-blue" style="cursor:pointer;padding:4px 10px;">All</span>
+          <span class="badge badge-gray" style="cursor:pointer;padding:4px 10px;">Chest</span>
+          <span class="badge badge-gray" style="cursor:pointer;padding:4px 10px;">Back</span>
+          <span class="badge badge-gray" style="cursor:pointer;padding:4px 10px;">Legs</span>
+          <span class="badge badge-gray" style="cursor:pointer;padding:4px 10px;">Shoulders</span>
+          <span class="badge badge-gray" style="cursor:pointer;padding:4px 10px;">Arms</span>
+          <span class="badge badge-gray" style="cursor:pointer;padding:4px 10px;">Core</span>
+          <span class="badge badge-gray" style="cursor:pointer;padding:4px 10px;">CrossFit</span>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>#</th><th>Exercise</th><th>Category</th><th>Equipment</th><th>Muscles</th><th>Type</th><th>Difficulty</th><th></th></tr></thead>
+            <tbody>
+              <tr><td style="color:var(--color-text-tertiary);">1</td><td style="font-weight:500;">Dumbbell Bench Press</td><td><span class="badge badge-blue">Chest</span></td><td>Dumbbells + Flat Bench</td><td>Pectorals, Triceps</td><td><span class="badge badge-gray">Compound</span></td><td><span class="badge badge-green">Beginner</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+              <tr><td style="color:var(--color-text-tertiary);">2</td><td style="font-weight:500;">Chest Press Machine</td><td><span class="badge badge-blue">Chest</span></td><td>Chest Press Machine</td><td>Pectorals, Triceps</td><td><span class="badge badge-gray">Compound</span></td><td><span class="badge badge-green">Beginner</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+              <tr><td style="color:var(--color-text-tertiary);">3</td><td style="font-weight:500;">Barbell Back Squat</td><td><span class="badge badge-amber">Legs</span></td><td>Barbell + Squat Rack</td><td>Quads, Glutes</td><td><span class="badge badge-gray">Compound</span></td><td><span class="badge badge-amber">Intermediate</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+              <tr><td style="color:var(--color-text-tertiary);">4</td><td style="font-weight:500;">Dumbbell Single Arm Row</td><td><span class="badge badge-purple">Back</span></td><td>Dumbbell + Flat Bench</td><td>Lats, Rhomboids</td><td><span class="badge badge-gray">Compound</span></td><td><span class="badge badge-green">Beginner</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+              <tr><td style="color:var(--color-text-tertiary);">5</td><td style="font-weight:500;">Lat Pulldown</td><td><span class="badge badge-purple">Back</span></td><td>Lat Pulldown Machine</td><td>Lats, Biceps</td><td><span class="badge badge-gray">Compound</span></td><td><span class="badge badge-green">Beginner</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+              <tr><td style="color:var(--color-text-tertiary);">6</td><td style="font-weight:500;">Leg Press</td><td><span class="badge badge-amber">Legs</span></td><td>Leg Press Machine</td><td>Quads, Glutes, Hamstrings</td><td><span class="badge badge-gray">Compound</span></td><td><span class="badge badge-green">Beginner</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+              <tr><td style="color:var(--color-text-tertiary);">7</td><td style="font-weight:500;">Shoulder Press Machine</td><td><span class="badge badge-teal" style="background:#E1F5EE;color:#0F6E56;">Shoulders</span></td><td>Shoulder Press Machine</td><td>Deltoids, Triceps</td><td><span class="badge badge-gray">Compound</span></td><td><span class="badge badge-green">Beginner</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+              <tr><td style="color:var(--color-text-tertiary);">8</td><td style="font-weight:500;">Bicep Curl Machine</td><td><span class="badge badge-red">Arms</span></td><td>Bicep Curl Machine</td><td>Biceps Brachii</td><td><span class="badge badge-gray">Isolation</span></td><td><span class="badge badge-green">Beginner</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+              <tr><td style="color:var(--color-text-tertiary);">9</td><td style="font-weight:500;">Tricep Pushdown (Cable)</td><td><span class="badge badge-red">Arms</span></td><td>Functional Trainer (Cable)</td><td>Triceps</td><td><span class="badge badge-gray">Isolation</span></td><td><span class="badge badge-green">Beginner</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+              <tr><td style="color:var(--color-text-tertiary);">10</td><td style="font-weight:500;">Burpees</td><td><span class="badge badge-red">CrossFit</span></td><td>Bodyweight</td><td>Full Body</td><td><span class="badge badge-gray">Cardio</span></td><td><span class="badge badge-amber">Intermediate</span></td><td><button class="btn btn-sm">Edit</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEMBERS LIST -->
+    <div id="page-members" class="page">
+      <div class="topbar">
+        <h2>Members <span id="member-count-label" style="font-size:12px;color:var(--color-text-secondary);font-weight:400;">loading…</span></h2>
+        <div class="topbar-actions">
+          <div class="search-bar"><input type="text" placeholder="Search name, phone…" style="border:none;background:none;font-size:13px;color:var(--color-text-primary);width:160px;outline:none;" oninput="filterMembers(this.value)"></div>
+          <button class="btn btn-sm" onclick="openMemberCSVModal()">⬆ Upload CSV</button>
+          <button class="btn btn-primary btn-sm" onclick="openMemberModal()">+ Add member</button>
+        </div>
+      </div>
+      <div class="content">
+        <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;" id="member-filter-bar">
+          <span class="badge badge-blue" style="cursor:pointer;padding:4px 10px;" onclick="filterMemberStatus('all',this)">All</span>
+          <span class="badge badge-gray" style="cursor:pointer;padding:4px 10px;" onclick="filterMemberStatus('Active',this)">Active</span>
+          <span class="badge badge-amber" style="cursor:pointer;padding:4px 10px;" onclick="filterMemberStatus('At risk',this)">At risk</span>
+          <span class="badge badge-red" style="cursor:pointer;padding:4px 10px;" onclick="filterMemberStatus('Inactive',this)">Inactive</span>
+          <span class="badge badge-green" style="cursor:pointer;padding:4px 10px;" onclick="filterMemberStatus('PT',this)">PT</span>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Member</th><th>Phone</th><th>Plan</th><th>Trainer</th><th>Joined</th><th>Attendance</th><th>Status</th><th></th></tr></thead>
+            <tbody id="member-table-body"></tbody>
+          </table>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);">
+            <span style="font-size:12px;color:var(--color-text-secondary);" id="member-pagination-info"></span>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm" onclick="memberPage(-1)">Previous</button>
+              <button class="btn btn-sm" onclick="memberPage(1)">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRAINERS -->
+    <div id="page-trainers" class="page">
+      <div class="topbar">
+        <h2>Trainers <span id="trainer-count-label" style="font-size:12px;color:var(--color-text-secondary);font-weight:400;">loading…</span></h2>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" onclick="openTrainerCSVModal()">⬆ Upload CSV</button>
+          <button class="btn btn-primary btn-sm" onclick="openTrainerModal()">+ Add trainer</button>
+        </div>
+      </div>
+      <div class="content">
+        <div id="trainer-grid" class="three-col"></div>
+      </div>
+    </div>
+
+    <!-- ASSIGN WORKOUT -->
+    <div id="page-assign" class="page">
+      <div class="topbar"><h2>Assign workout</h2></div>
+      <div class="content">
+        <div class="two-col">
+          <div>
+            <div class="card">
+              <div class="card-title">Session details</div>
+              <div class="form-row"><label class="form-label">Member</label><select class="form-select"><option>John Kumar</option><option>Sarah Raj</option><option>Mike Thomas</option></select></div>
+              <div class="form-row-2">
+                <div><label class="form-label">Day</label><select class="form-select"><option>Thursday</option><option>Monday</option></select></div>
+                <div><label class="form-label">Template</label><select class="form-select"><option>Chest Day (Intermediate)</option><option>Custom</option></select></div>
+              </div>
+            </div>
+
+            <div class="exercise-card">
+              <div class="exercise-header">
+                <div class="exercise-name">Dumbbell Bench Press</div>
+                <button class="btn btn-sm" style="color:#D85A30;border-color:#D85A30;">Remove</button>
+              </div>
+              <table class="sets-table">
+                <thead><tr><th>Set</th><th>Reps</th><th>KG</th><th>Rest (sec)</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td><input type="number" value="12" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><input type="number" value="16" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><input type="number" value="60" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td></tr>
+                  <tr><td>2</td><td><input type="number" value="10" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><input type="number" value="20" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><input type="number" value="90" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td></tr>
+                  <tr><td>3</td><td><input type="number" value="8" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><input type="number" value="24" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><input type="number" value="90" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td></tr>
+                  <tr><td>4</td><td><input type="number" value="6" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><input type="number" value="28" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><input type="number" value="120" style="width:50px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td></tr>
+                </tbody>
+              </table>
+              <button class="btn btn-sm" style="margin-top:8px;">+ Add set</button>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <button class="btn">+ Add exercise</button>
+              <button class="btn btn-primary">Save & assign to John</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <div class="card-title">Member — John Kumar</div>
+              <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;">Health flags</div>
+              <div class="checklist-item"><div class="checkbox checked">✓</div><span style="font-size:12px;">Lower back pain — avoid heavy deadlifts</span></div>
+              <div class="checklist-item"><div class="checkbox">!</div><span style="font-size:12px;">Right knee past injury — monitor squat depth</span></div>
+              <div style="margin-top:12px;padding-top:12px;border-top:0.5px solid var(--color-border-tertiary);">
+                <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:6px;">Last session</div>
+                <div style="font-size:12px;">Back Day — Mon 31 Mar</div>
+                <div style="font-size:11px;color:var(--color-text-secondary);">4,200kg volume · 390 kcal</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIGN OFF -->
+    <div id="page-signoff" class="page">
+      <div class="topbar"><h2>Session sign off</h2></div>
+      <div class="content">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">John Kumar — Chest Day <span class="badge badge-green">Complete</span></div>
+            <table>
+              <thead><tr><th>Exercise</th><th>Set</th><th>Planned</th><th>Actual</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td rowspan="4" style="font-weight:500;vertical-align:top;padding-top:10px;">Bench Press</td><td>1</td><td>12 @ 16kg</td><td>12 @ 16kg</td><td><span class="badge badge-green">Done</span></td></tr>
+                <tr><td>2</td><td>10 @ 20kg</td><td>10 @ 20kg</td><td><span class="badge badge-green">Done</span></td></tr>
+                <tr><td>3</td><td>8 @ 24kg</td><td>7 @ 24kg</td><td><span class="badge badge-amber">-1 rep</span></td></tr>
+                <tr><td>4</td><td>6 @ 28kg</td><td>6 @ 28kg</td><td><span class="badge badge-green">Done</span></td></tr>
+                <tr><td rowspan="3" style="font-weight:500;vertical-align:top;padding-top:10px;">Incline Machine</td><td>1</td><td>12 @ 25kg</td><td>12 @ 25kg</td><td><span class="badge badge-green">Done</span></td></tr>
+                <tr><td>2</td><td>10 @ 30kg</td><td>10 @ 30kg</td><td><span class="badge badge-green">Done</span></td></tr>
+                <tr><td>3</td><td>8 @ 35kg</td><td>8 @ 35kg</td><td><span class="badge badge-green">Done</span></td></tr>
+              </tbody>
+            </table>
+            <div style="display:flex;gap:16px;margin-top:12px;padding:12px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);">
+              <div><div style="font-size:10px;color:var(--color-text-secondary);">Total volume</div><div style="font-size:16px;font-weight:500;">3,840kg</div></div>
+              <div><div style="font-size:10px;color:var(--color-text-secondary);">Calories</div><div style="font-size:16px;font-weight:500;">420 kcal</div></div>
+              <div><div style="font-size:10px;color:var(--color-text-secondary);">Duration</div><div style="font-size:16px;font-weight:500;">52 min</div></div>
+            </div>
+            <div class="form-row" style="margin-top:14px;"><label class="form-label">Trainer remarks</label><input class="form-input" type="text" value="Good session. Bench press form improved. Set 3 was slightly tough." /></div>
+            <button class="btn btn-primary" style="width:100%;">Confirm & sign off</button>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-title">Pending sign offs today</div>
+              <div class="session-row"><div class="avatar av-blue" style="width:24px;height:24px;font-size:10px;">JK</div><div style="flex:1;"><div style="font-size:12px;font-weight:500;">John Kumar</div><div style="font-size:11px;color:var(--color-text-secondary);">Chest Day · 7/7 done</div></div><button class="btn btn-sm btn-primary">Sign</button></div>
+              <div class="session-row"><div class="avatar av-teal" style="width:24px;height:24px;font-size:10px;">SR</div><div style="flex:1;"><div style="font-size:12px;font-weight:500;">Sarah Raj</div><div style="font-size:11px;color:var(--color-text-secondary);">Leg Day · 5/6 done</div></div><button class="btn btn-sm">Sign</button></div>
+              <div class="session-row"><div class="avatar av-coral" style="width:24px;height:24px;font-size:10px;">MT</div><div style="flex:1;"><div style="font-size:12px;font-weight:500;">Mike Thomas</div><div style="font-size:11px;color:var(--color-text-secondary);">Back Day · ongoing</div></div><span style="font-size:11px;color:var(--color-text-tertiary);">In progress</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIET LOG -->
+    <div id="page-diet" class="page">
+      <div class="topbar"><h2>PT diet log</h2><div class="topbar-actions"><button class="btn btn-primary btn-sm">+ Log today's diet</button></div></div>
+      <div class="content">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">Sarah Raj — Diet log today</div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;">
+              <span class="badge badge-green">Non-Vegetarian</span>
+              <span style="font-size:12px;color:var(--color-text-secondary);">Goal: Weight loss · Target 1,600 kcal</span>
+            </div>
+            <div class="diet-macro"><div class="diet-macro-label">Protein</div><div class="diet-macro-bar"><div class="progress-bar"><div class="progress-fill" style="width:75%;background:#1D9E75;"></div></div></div><div class="diet-macro-value" style="color:#1D9E75;">90g / 120g</div></div>
+            <div class="diet-macro"><div class="diet-macro-label">Carbs</div><div class="diet-macro-bar"><div class="progress-bar"><div class="progress-fill" style="width:88%;background:#378ADD;"></div></div></div><div class="diet-macro-value" style="color:#378ADD;">176g / 200g</div></div>
+            <div class="diet-macro"><div class="diet-macro-label">Calories</div><div class="diet-macro-bar"><div class="progress-bar"><div class="progress-fill" style="width:82%;background:#EF9F27;"></div></div></div><div class="diet-macro-value" style="color:#EF9F27;">1312 / 1600</div></div>
+            <div class="diet-macro"><div class="diet-macro-label">Water</div><div class="diet-macro-bar"><div class="progress-bar"><div class="progress-fill" style="width:55%;background:#5DCAA5;"></div></div></div><div class="diet-macro-value" style="color:#D85A30;">1.6L / 3L</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Weekly compliance — Sarah</div>
+            <table style="font-size:12px;">
+              <thead><tr><th>Day</th><th>Protein</th><th>Calories</th><th>Water</th><th>Meals</th></tr></thead>
+              <tbody>
+                <tr><td>Mon</td><td><span style="color:#1D9E75;">110g ✓</span></td><td><span style="color:#1D9E75;">1580 ✓</span></td><td><span style="color:#EF9F27;">2L ⚠</span></td><td>4</td></tr>
+                <tr><td>Tue</td><td><span style="color:#EF9F27;">85g ⚠</span></td><td><span style="color:#EF9F27;">1420 ⚠</span></td><td><span style="color:#D85A30;">1.5L ✗</span></td><td>3</td></tr>
+                <tr><td>Wed</td><td><span style="color:#1D9E75;">125g ✓</span></td><td><span style="color:#1D9E75;">1610 ✓</span></td><td><span style="color:#1D9E75;">2.5L ✓</span></td><td>5</td></tr>
+                <tr><td>Thu</td><td><span style="color:#EF9F27;">90g ⚠</span></td><td><span style="color:#EF9F27;">1312 ⚠</span></td><td><span style="color:#D85A30;">1.6L ✗</span></td><td>3</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div id="page-analytics" class="page">
+      <div class="topbar"><h2>Analytics</h2></div>
+      <div class="content">
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="metric-label">Avg sessions/member</div><div class="metric-value">14.2</div><div class="metric-sub metric-up">+1.8 vs last month</div></div>
+          <div class="metric-card"><div class="metric-label">Avg calories/session</div><div class="metric-value">387</div><div class="metric-sub metric-up">+12 vs last month</div></div>
+          <div class="metric-card"><div class="metric-label">Avg volume/session</div><div class="metric-value">3,420kg</div><div class="metric-sub metric-up">+8% vs last</div></div>
+          <div class="metric-card"><div class="metric-label">Sign off rate</div><div class="metric-value">96%</div><div class="metric-sub" style="color:var(--color-text-secondary);">768 of 800 sessions</div></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">Equipment usage this week</div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Dumbbells 20kg</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:95%;background:#185FA5;">62</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Treadmill</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:80%;background:#378ADD;">45</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Chest Machine</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:55%;background:#85B7EB;">28</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Shoulder Mach</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:38%;background:#B5D4F4;">18</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Elliptical</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:22%;background:#D4E8F8;">12</div></div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Top exercises this week</div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Bench Press</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:88%;background:#1D9E75;">312</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Squat</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:76%;background:#5DCAA5;">286</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Deadlift</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:65%;background:#9FE1CB;">245</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">DB Row</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:55%;background:#C8EDD9;">198</div></div></div>
+            <div class="chart-bar-row"><div class="chart-bar-label">Burpees</div><div class="chart-bar-track"><div class="chart-bar-fill" style="width:42%;background:#E1F5EE;">156</div></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Calorie calculator</div>
+          <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;">
+            <div style="flex:1;min-width:200px;">
+              <div class="form-row"><label class="form-label">Body weight (kg)</label><input class="form-input" type="number" value="75" id="bw" oninput="calcCal()"></div>
+              <div class="form-row"><label class="form-label">Duration (minutes)</label><input class="form-input" type="number" value="52" id="dur" oninput="calcCal()"></div>
+              <div class="form-row"><label class="form-label">Intensity</label><select class="form-select" id="intensity" onchange="calcCal()"><option value="3.5">Light (isolation)</option><option value="5.0" selected>Moderate (compound)</option><option value="6.0">Vigorous (heavy)</option><option value="8.0">CrossFit / HIIT</option></select></div>
+            </div>
+            <div style="flex:1;min-width:160px;text-align:center;padding:20px;background:var(--color-background-secondary);border-radius:var(--border-radius-lg);">
+              <div style="font-size:11px;color:var(--color-text-secondary);">Estimated calories burned</div>
+              <div style="font-size:48px;font-weight:500;color:var(--color-text-primary);line-height:1.1;" id="cal-result">325</div>
+              <div style="font-size:11px;color:var(--color-text-secondary);">kcal</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE SESSION -->
+    <div id="page-session" class="page">
+      <div class="topbar"><h2>Live session — John Kumar</h2><div class="topbar-actions"><span class="badge badge-green">Live</span></div></div>
+      <div class="content">
+        <div class="two-col">
+          <div>
+            <div class="exercise-card">
+              <div class="exercise-header">
+                <div>
+                  <div class="exercise-name">Dumbbell Bench Press</div>
+                  <div style="font-size:11px;color:var(--color-text-secondary);">Set 3 of 4 — 8 reps @ 24kg</div>
+                </div>
+                <span class="badge badge-blue">Active</span>
+              </div>
+              <table class="sets-table">
+                <thead><tr><th>Set</th><th>Planned</th><th>Actual reps</th><th>Actual kg</th><th>Action</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td style="color:var(--color-text-secondary);">12 @ 16kg</td><td><span style="color:#1D9E75;">12</span></td><td><span style="color:#1D9E75;">16kg</span></td><td><span class="set-done">Done ✓</span></td></tr>
+                  <tr><td>2</td><td style="color:var(--color-text-secondary);">10 @ 20kg</td><td><span style="color:#1D9E75;">10</span></td><td><span style="color:#1D9E75;">20kg</span></td><td><span class="set-done">Done ✓</span></td></tr>
+                  <tr style="background:var(--color-background-secondary);"><td>3</td><td style="color:var(--color-text-secondary);">8 @ 24kg</td><td><input type="number" value="8" style="width:44px;padding:3px 4px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><input type="number" value="24" style="width:44px;padding:3px 4px;border:0.5px solid var(--color-border-secondary);border-radius:4px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary);"></td><td><span class="set-active">Now</span></td></tr>
+                  <tr><td>4</td><td style="color:var(--color-text-secondary);">6 @ 28kg</td><td>—</td><td>—</td><td><span class="set-pending">Pending</span></td></tr>
+                </tbody>
+              </table>
+              <div style="display:flex;gap:6px;margin-top:10px;">
+                <button class="btn btn-sm" style="background:#1D9E75;color:white;border-color:#1D9E75;" onclick="markDone(this)">Mark set 3 done</button>
+                <button class="btn btn-sm" style="color:#D85A30;">Failed</button>
+                <button class="btn btn-sm">Skip</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <div class="card-title">Session stats (live)</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="metric-card"><div class="metric-label">Exercises done</div><div class="metric-value">1/5</div></div>
+                <div class="metric-card"><div class="metric-label">Sets done</div><div class="metric-value">11/20</div></div>
+                <div class="metric-card"><div class="metric-label">Volume so far</div><div class="metric-value">1,840kg</div></div>
+                <div class="metric-card"><div class="metric-label">Calories so far</div><div class="metric-value">186 kcal</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+
+<!-- ===================================================== -->
+<!--  MODALS                                               -->
+<!-- ===================================================== -->
+
+<!-- EQUIPMENT ADD / EDIT MODAL -->
+<div class="modal-overlay" id="modal-equip">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="equip-modal-title">Add equipment</div>
+      <button class="modal-close" onclick="closeModal('modal-equip')">✕</button>
+    </div>
+    <input type="hidden" id="equip-edit-id" value="">
+    <div class="form-row">
+      <label class="form-label">Equipment name *</label>
+      <input class="form-input" id="equip-name" placeholder="e.g. Leg Press Machine">
+    </div>
+    <div class="form-row-2">
+      <div>
+        <label class="form-label">Category *</label>
+        <select class="form-select" id="equip-category">
+          <option value="Machines">Machines</option>
+          <option value="Cardio">Cardio</option>
+          <option value="Free Weights">Free Weights</option>
+          <option value="Accessories">Accessories</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Status</label>
+        <select class="form-select" id="equip-status">
+          <option value="Operational">Operational</option>
+          <option value="Maintenance">Maintenance</option>
+          <option value="Retired">Retired</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div>
+        <label class="form-label">Brand</label>
+        <input class="form-input" id="equip-brand" placeholder="e.g. Technogym">
+      </div>
+      <div>
+        <label class="form-label">Model</label>
+        <input class="form-input" id="equip-model" placeholder="e.g. PS300">
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div>
+        <label class="form-label">Spec / Range</label>
+        <input class="form-input" id="equip-spec" placeholder="e.g. Stack 10–100kg">
+      </div>
+      <div>
+        <label class="form-label">Units / Quantity</label>
+        <input class="form-input" id="equip-units" type="number" min="1" value="1">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-equip')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEquipment()">Save equipment</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBER ADD / EDIT MODAL -->
+<div class="modal-overlay" id="modal-member">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title" id="member-modal-title">Add member</div>
+      <button class="modal-close" onclick="closeModal('modal-member')">✕</button>
+    </div>
+    <input type="hidden" id="member-edit-id" value="">
+    <div class="form-row-3">
+      <div><label class="form-label">Full name *</label><input class="form-input" id="m-name" placeholder="e.g. Priya Sharma"></div>
+      <div><label class="form-label">Age</label><input class="form-input" id="m-age" type="number" placeholder="25"></div>
+      <div><label class="form-label">Gender</label>
+        <select class="form-select" id="m-gender"><option>Male</option><option>Female</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div><label class="form-label">Phone *</label><input class="form-input" id="m-phone" placeholder="+91 98765 43210"></div>
+      <div><label class="form-label">Email</label><input class="form-input" id="m-email" type="email" placeholder="priya@example.com"></div>
+    </div>
+    <div class="form-row-2">
+      <div>
+        <label class="form-label">Membership plan *</label>
+        <select class="form-select" id="m-plan">
+          <option value="Basic">Basic</option>
+          <option value="Standard">Standard</option>
+          <option value="Premium">Premium</option>
+          <option value="PT">PT (Personal Training)</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Assigned trainer</label>
+        <select class="form-select" id="m-trainer">
+          <option value="">— None —</option>
+          <option>Arjun R</option>
+          <option>Meena E</option>
+          <option>Ravi V</option>
+          <option>Sana K</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div><label class="form-label">Join date</label><input class="form-input" id="m-joined" type="date"></div>
+      <div>
+        <label class="form-label">Status</label>
+        <select class="form-select" id="m-status">
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+          <option value="At risk">At risk</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label class="form-label">Health notes / flags</label><input class="form-input" id="m-health" placeholder="e.g. Lower back pain, avoid heavy deadlifts"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-member')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMember()">Save member</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEMBER CSV MODAL -->
+<div class="modal-overlay" id="modal-member-csv">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Upload members via CSV</div>
+      <button class="modal-close" onclick="closeModal('modal-member-csv')">✕</button>
+    </div>
+    <div class="csv-zone" onclick="document.getElementById('member-csv-input').click()">
+      <div class="csv-zone-icon">📂</div>
+      <div class="csv-zone-text">Click to select CSV file</div>
+      <div class="csv-zone-sub">or drag and drop here</div>
+    </div>
+    <input type="file" id="member-csv-input" accept=".csv" style="display:none;" onchange="handleMemberCSV(this)">
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;font-size:12px;color:var(--color-text-secondary);margin-bottom:14px;">
+      <strong style="color:var(--color-text-primary);">Expected CSV columns (header row required):</strong><br>
+      <code style="font-size:11px;">name, age, gender, phone, email, plan, trainer, joined, status, health_notes</code>
+    </div>
+    <div id="member-csv-preview" style="display:none;">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:8px;">Preview</div>
+      <div id="member-csv-preview-content"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-member-csv')">Cancel</button>
+      <button class="btn btn-primary" id="member-csv-import-btn" disabled onclick="importMemberCSV()">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRAINER ADD / EDIT MODAL -->
+<div class="modal-overlay" id="modal-trainer">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title" id="trainer-modal-title">Add trainer</div>
+      <button class="modal-close" onclick="closeModal('modal-trainer')">✕</button>
+    </div>
+    <input type="hidden" id="trainer-edit-id" value="">
+    <div class="form-row-3">
+      <div><label class="form-label">Full name *</label><input class="form-input" id="t-name" placeholder="e.g. Kiran Nair"></div>
+      <div><label class="form-label">Age</label><input class="form-input" id="t-age" type="number" placeholder="28"></div>
+      <div><label class="form-label">Gender</label>
+        <select class="form-select" id="t-gender"><option>Male</option><option>Female</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div><label class="form-label">Phone *</label><input class="form-input" id="t-phone" placeholder="+91 98765 43210"></div>
+      <div><label class="form-label">Email</label><input class="form-input" id="t-email" type="email" placeholder="kiran@gym.com"></div>
+    </div>
+    <div class="form-row-2">
+      <div><label class="form-label">Specialisation *</label><input class="form-input" id="t-spec" placeholder="e.g. Strength & Conditioning"></div>
+      <div>
+        <label class="form-label">Certification</label>
+        <select class="form-select" id="t-cert">
+          <option>ACE CPT</option>
+          <option>NASM CPT</option>
+          <option>ISSA CPT</option>
+          <option>ACSM CPT</option>
+          <option>NSCA CSCS</option>
+          <option>K11 CPT</option>
+          <option>FISAF CPT</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div><label class="form-label">Experience (years)</label><input class="form-input" id="t-exp" type="number" min="0" placeholder="3"></div>
+      <div><label class="form-label">Join date</label><input class="form-input" id="t-joined" type="date"></div>
+    </div>
+    <div class="form-row"><label class="form-label">Max member capacity</label><input class="form-input" id="t-capacity" type="number" min="1" placeholder="100"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-trainer')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTrainer()">Save trainer</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRAINER CSV MODAL -->
+<div class="modal-overlay" id="modal-trainer-csv">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Upload trainers via CSV</div>
+      <button class="modal-close" onclick="closeModal('modal-trainer-csv')">✕</button>
+    </div>
+    <div class="csv-zone" onclick="document.getElementById('trainer-csv-input').click()">
+      <div class="csv-zone-icon">📂</div>
+      <div class="csv-zone-text">Click to select CSV file</div>
+      <div class="csv-zone-sub">or drag and drop here</div>
+    </div>
+    <input type="file" id="trainer-csv-input" accept=".csv" style="display:none;" onchange="handleTrainerCSV(this)">
+    <div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;font-size:12px;color:var(--color-text-secondary);margin-bottom:14px;">
+      <strong style="color:var(--color-text-primary);">Expected CSV columns (header row required):</strong><br>
+      <code style="font-size:11px;">name, age, gender, phone, email, specialisation, certification, experience, joined, capacity</code>
+    </div>
+    <div id="trainer-csv-preview" style="display:none;">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:8px;">Preview</div>
+      <div id="trainer-csv-preview-content"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-trainer-csv')">Cancel</button>
+      <button class="btn btn-primary" id="trainer-csv-import-btn" disabled onclick="importTrainerCSV()">Import</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ================================================================
+   NAVIGATION
+================================================================ */
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+/* ================================================================
+   LIVE SESSION
+================================================================ */
+function markDone(btn) {
+  btn.textContent = 'Marked done ✓';
+  btn.style.background = '#088760';
+  btn.disabled = true;
+}
+
+/* ================================================================
+   CALORIE CALC
+================================================================ */
+function calcCal() {
+  const bw  = parseFloat(document.getElementById('bw').value) || 75;
+  const dur = parseFloat(document.getElementById('dur').value) || 52;
+  const met = parseFloat(document.getElementById('intensity').value) || 5.0;
+  document.getElementById('cal-result').textContent = Math.round(met * bw * (dur / 60));
+}
+
+/* ================================================================
+   MODAL HELPERS
+================================================================ */
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(ov => {
+  ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('open'); });
+});
+
+/* ================================================================
+   EQUIPMENT DATA & RENDERING
+================================================================ */
+let equipData = [
+  // --- MACHINES ---
+  { id:1,  category:'Machines',     name:'Chest Press Machine',           brand:'Technogym', model:'PS300',   spec:'Stack 10–100kg',       units:1, status:'Operational', icon:'🏋️' },
+  { id:2,  category:'Machines',     name:'Incline Chest Press Machine',   brand:'Life Fitness', model:'IC200', spec:'Stack 10–80kg',       units:1, status:'Operational', icon:'🏋️' },
+  { id:3,  category:'Machines',     name:'Decline Chest Press Machine',   brand:'Precor',    model:'DSP',     spec:'Stack 10–80kg',       units:1, status:'Operational', icon:'🏋️' },
+  { id:4,  category:'Machines',     name:'Pec Deck / Butterfly Machine',  brand:'Precor',    model:'DSL',     spec:'Stack 10–80kg',       units:1, status:'Maintenance', icon:'🏋️' },
+  { id:5,  category:'Machines',     name:'Cable Crossover Machine',       brand:'Body-Solid', model:'GCCO',  spec:'Dual stack 2×70kg',   units:1, status:'Operational', icon:'🏋️' },
+  { id:6,  category:'Machines',     name:'Functional Trainer (Dual Cable)',brand:'Technogym', model:'UNITY', spec:'Dual stack 2×80kg',   units:1, status:'Operational', icon:'🏋️' },
+  { id:7,  category:'Machines',     name:'Shoulder Press Machine',        brand:'Technogym', model:'PS400',   spec:'Stack 5–80kg',        units:1, status:'Operational', icon:'🏋️' },
+  { id:8,  category:'Machines',     name:'Lateral Raise Machine',         brand:'Life Fitness', model:'SL21', spec:'Stack 5–60kg',       units:1, status:'Operational', icon:'🏋️' },
+  { id:9,  category:'Machines',     name:'Rear Delt Fly Machine',         brand:'Cybex',     model:'VR3',     spec:'Stack 5–60kg',        units:1, status:'Operational', icon:'🏋️' },
+  { id:10, category:'Machines',     name:'Lat Pulldown Machine',          brand:'Life Fitness', model:'SL30', spec:'Stack 10–90kg',      units:2, status:'Operational', icon:'🏋️' },
+  { id:11, category:'Machines',     name:'Seated Row Machine',            brand:'Technogym', model:'SL40',    spec:'Stack 10–90kg',       units:1, status:'Operational', icon:'🏋️' },
+  { id:12, category:'Machines',     name:'T-Bar Row Machine',             brand:'Body-Solid', model:'GLPH1100', spec:'Plate loaded',     units:1, status:'Operational', icon:'🏋️' },
+  { id:13, category:'Machines',     name:'Back Extension Machine',        brand:'BodyCraft',  model:'F670',  spec:'Bodyweight + plate',  units:1, status:'Operational', icon:'🏋️' },
+  { id:14, category:'Machines',     name:'Leg Press Machine',             brand:'Hammer Strength', model:'ISO', spec:'Plate loaded',    units:2, status:'Operational', icon:'🏋️' },
+  { id:15, category:'Machines',     name:'Leg Extension Machine',         brand:'Life Fitness', model:'SL11', spec:'Stack 10–100kg',    units:1, status:'Operational', icon:'🏋️' },
+  { id:16, category:'Machines',     name:'Seated Leg Curl Machine',       brand:'Technogym', model:'SL12',    spec:'Stack 10–90kg',       units:1, status:'Operational', icon:'🏋️' },
+  { id:17, category:'Machines',     name:'Lying Leg Curl Machine',        brand:'Precor',    model:'DSL11',   spec:'Stack 10–90kg',       units:1, status:'Operational', icon:'🏋️' },
+  { id:18, category:'Machines',     name:'Hack Squat Machine',            brand:'Hammer Strength', model:'HCK', spec:'Plate loaded',   units:1, status:'Operational', icon:'🏋️' },
+  { id:19, category:'Machines',     name:'Smith Machine',                 brand:'Body-Solid', model:'SR200', spec:'7 ft Olympic bar',    units:1, status:'Operational', icon:'🏋️' },
+  { id:20, category:'Machines',     name:'Seated Calf Raise Machine',     brand:'Life Fitness', model:'SL60', spec:'Stack 20–100kg',    units:1, status:'Operational', icon:'🏋️' },
+  { id:21, category:'Machines',     name:'Standing Calf Raise Machine',   brand:'Body-Solid', model:'GSCR349', spec:'Stack 20–100kg', units:1, status:'Operational', icon:'🏋️' },
+  { id:22, category:'Machines',     name:'Hip Abductor Machine',          brand:'Cybex',     model:'VR1 AB',  spec:'Stack 5–70kg',        units:1, status:'Operational', icon:'🏋️' },
+  { id:23, category:'Machines',     name:'Hip Adductor Machine',          brand:'Cybex',     model:'VR1 AD',  spec:'Stack 5–70kg',        units:1, status:'Operational', icon:'🏋️' },
+  { id:24, category:'Machines',     name:'Glute Kickback Machine',        brand:'Body-Solid', model:'GKBR371', spec:'Stack 10–70kg',   units:1, status:'Operational', icon:'🏋️' },
+  { id:25, category:'Machines',     name:'Bicep Curl Machine',            brand:'Cybex',     model:'VR1 BC',  spec:'Stack 5–70kg',        units:1, status:'Operational', icon:'🏋️' },
+  { id:26, category:'Machines',     name:'Tricep Extension Machine',      brand:'Cybex',     model:'VR1 TE',  spec:'Stack 5–70kg',        units:1, status:'Operational', icon:'🏋️' },
+  { id:27, category:'Machines',     name:'Abdominal Crunch Machine',      brand:'Life Fitness', model:'SL70', spec:'Stack 5–70kg',       units:1, status:'Operational', icon:'🏋️' },
+  { id:28, category:'Machines',     name:'Torso Rotation Machine',        brand:'Life Fitness', model:'SL80', spec:'Stack 5–60kg',       units:1, status:'Operational', icon:'🏋️' },
+  { id:29, category:'Machines',     name:'Assisted Pull-up / Dip Machine',brand:'Technogym', model:'FSAU',   spec:'Stack 10–100kg assist',units:1, status:'Operational', icon:'🏋️' },
+  { id:30, category:'Machines',     name:'Multi-Station / Multi-Gym',     brand:'Body-Solid', model:'G10B',  spec:'Dual stack 2×72kg',   units:1, status:'Operational', icon:'🏋️' },
+
+  // --- CARDIO ---
+  { id:31, category:'Cardio', name:'Treadmill',                    brand:'NordicTrack', model:'T9.5',    spec:'Max 20 km/h · Incline 15%', units:3, status:'Operational', icon:'🏃' },
+  { id:32, category:'Cardio', name:'Elliptical / Cross Trainer',   brand:'Precor',      model:'EFX 833', spec:'20 resistance levels',       units:2, status:'Operational', icon:'⭕' },
+  { id:33, category:'Cardio', name:'Stationary Upright Cycle',     brand:'Schwinn',     model:'AC25',    spec:'16 resistance levels',       units:2, status:'Operational', icon:'🚲' },
+  { id:34, category:'Cardio', name:'Recumbent Bike',               brand:'Life Fitness',model:'95R',     spec:'20 resistance levels',       units:1, status:'Operational', icon:'🚲' },
+  { id:35, category:'Cardio', name:'Spinning / Indoor Cycle',      brand:'Keiser',      model:'M3i',     spec:'Magnetic resistance',        units:5, status:'Operational', icon:'🚲' },
+  { id:36, category:'Cardio', name:'Rowing Machine',               brand:'Concept2',    model:'Model D', spec:'PM5 monitor',                units:2, status:'Operational', icon:'🚣' },
+  { id:37, category:'Cardio', name:'Stair Climber / StepMill',     brand:'StairMaster', model:'SM5',     spec:'26 speed levels',            units:1, status:'Operational', icon:'🪜' },
+  { id:38, category:'Cardio', name:'Air Bike / Assault Bike',      brand:'Assault Fitness', model:'AirBike Classic', spec:'Unlimited resistance', units:2, status:'Operational', icon:'🚲' },
+  { id:39, category:'Cardio', name:'Ski Erg',                      brand:'Concept2',    model:'SkiErg',  spec:'PM5 monitor',                units:1, status:'Operational', icon:'⛷️' },
+  { id:40, category:'Cardio', name:'Vertical Climber',             brand:'MaxiClimber', model:'XL-2000', spec:'Adjustable stride',          units:1, status:'Operational', icon:'🧗' },
+
+  // --- FREE WEIGHTS ---
+  { id:41, category:'Free Weights', name:'Dumbbells Set',           brand:'Troy',       model:'Rubber Hex', spec:'1kg – 50kg (every 1kg)',  units:50, status:'Operational', icon:'🏋️' },
+  { id:42, category:'Free Weights', name:'Olympic Barbells (20kg)', brand:'Eleiko',     model:'Powerlifting', spec:'28mm shaft · 2.2m',    units:4, status:'Operational', icon:'🏋️' },
+  { id:43, category:'Free Weights', name:'Standard Barbells (10kg)',brand:'CAP Barbell', model:'OB-86B',    spec:'1.2m length',             units:4, status:'Operational', icon:'🏋️' },
+  { id:44, category:'Free Weights', name:'EZ Curl Bar',             brand:'CAP Barbell', model:'OB-EZ35',   spec:'35 lbs',                  units:3, status:'Operational', icon:'🏋️' },
+  { id:45, category:'Free Weights', name:'Trap Bar / Hex Bar',      brand:'Rogue',      model:'TB-2',       spec:'56 lbs hollow',           units:1, status:'Operational', icon:'🏋️' },
+  { id:46, category:'Free Weights', name:'Iron Weight Plates',      brand:'Troy',       model:'Machined',   spec:'1.25kg – 25kg',           units:1, status:'Operational', icon:'🔩' },
+  { id:47, category:'Free Weights', name:'Bumper Plates (Rubber)',  brand:'Rogue',      model:'HG 2.0',     spec:'5kg – 25kg',              units:1, status:'Operational', icon:'🔩' },
+  { id:48, category:'Free Weights', name:'Kettlebells',             brand:'Reebok',     model:'Rubber KBs', spec:'4kg – 48kg',              units:1, status:'Operational', icon:'🏋️' },
+  { id:49, category:'Free Weights', name:'Medicine Balls',          brand:'Power Systems', model:'Mega Med', spec:'1kg – 10kg',            units:8, status:'Operational', icon:'⚽' },
+  { id:50, category:'Free Weights', name:'Wall Balls',              brand:'Rogue',      model:'Training Ball', spec:'4kg – 20kg',           units:6, status:'Operational', icon:'⚽' },
+  { id:51, category:'Free Weights', name:'Sand Bags',               brand:'Perform Better', model:'First Place', spec:'5kg – 30kg',       units:4, status:'Operational', icon:'🏋️' },
+  { id:52, category:'Free Weights', name:'Slam Balls',              brand:'Rep Fitness', model:'Slam Ball', spec:'5kg – 25kg',             units:4, status:'Operational', icon:'⚽' },
+
+  // --- ACCESSORIES ---
+  { id:53, category:'Accessories', name:'Flat Bench',               brand:'Body-Solid', model:'GFID71',    spec:'500 lb capacity',         units:4, status:'Operational', icon:'🪑' },
+  { id:54, category:'Accessories', name:'Incline / Decline Bench',  brand:'Body-Solid', model:'GFID225',   spec:'6 position incline',      units:2, status:'Operational', icon:'🪑' },
+  { id:55, category:'Accessories', name:'Preacher Curl Bench',      brand:'Body-Solid', model:'GPCB329',   spec:'Adjustable seat',         units:1, status:'Operational', icon:'🪑' },
+  { id:56, category:'Accessories', name:'Squat Rack / Power Rack',  brand:'Rogue',      model:'R-3',       spec:'1,000 lb rated',          units:2, status:'Operational', icon:'🏗️' },
+  { id:57, category:'Accessories', name:'Olympic Bench Press Station',brand:'Hammer Strength', model:'OBP', spec:'500 lb rated',          units:2, status:'Operational', icon:'🏗️' },
+  { id:58, category:'Accessories', name:'Pull-up Bar (Wall Mount)',  brand:'Kipping',    model:'WM-01',     spec:'Multi grip',              units:3, status:'Operational', icon:'🏗️' },
+  { id:59, category:'Accessories', name:'Dip Bars / Parallel Bars', brand:'Body-Solid', model:'GDP23',     spec:'300 lb rated',            units:2, status:'Operational', icon:'🏗️' },
+  { id:60, category:'Accessories', name:'Resistance Bands',         brand:'TheraBand',  model:'Pro Series', spec:'Light / Medium / Heavy / X-Heavy', units:10, status:'Operational', icon:'🔄' },
+  { id:61, category:'Accessories', name:'Loop Bands',               brand:'WODFitters', model:'5-Band Set', spec:'5 resistance levels',    units:5, status:'Operational', icon:'🔄' },
+  { id:62, category:'Accessories', name:'Foam Roller',              brand:'TriggerPoint', model:'GRID 1.0', spec:'33cm diameter',          units:6, status:'Operational', icon:'🪵' },
+  { id:63, category:'Accessories', name:'Yoga / Exercise Mat',      brand:'Strauss',    model:'Anti-slip', spec:'6mm thickness',           units:20, status:'Operational', icon:'🧘' },
+  { id:64, category:'Accessories', name:'Stability Ball / Swiss Ball',brand:'Gymnic',   model:'Plus 65',   spec:'55cm / 65cm / 75cm',     units:5, status:'Operational', icon:'⚽' },
+  { id:65, category:'Accessories', name:'BOSU Ball',                brand:'BOSU',       model:'Balance Trainer', spec:'65cm diameter',   units:3, status:'Operational', icon:'🔵' },
+  { id:66, category:'Accessories', name:'Battle Ropes',             brand:'Onnit',      model:'Battle Rope', spec:'15m × 38mm',           units:2, status:'Operational', icon:'🪢' },
+  { id:67, category:'Accessories', name:'Jump Rope / Skipping Rope',brand:'RX Smart Gear', model:'Geo', spec:'Adjustable length',        units:10, status:'Operational', icon:'🪢' },
+  { id:68, category:'Accessories', name:'Ab Wheel / Ab Roller',     brand:'SKLZ',       model:'Core Wheels', spec:'Dual wheels',         units:5, status:'Operational', icon:'⭕' },
+  { id:69, category:'Accessories', name:'TRX / Suspension Trainer', brand:'TRX',        model:'All-In-One', spec:'Door / wall mount',    units:4, status:'Operational', icon:'🔗' },
+  { id:70, category:'Accessories', name:'Plyo Box / Jump Box',      brand:'Rep Fitness', model:'Soft Plyo', spec:'30cm / 45cm / 60cm',  units:3, status:'Operational', icon:'📦' },
+  { id:71, category:'Accessories', name:'Landmine Attachment',      brand:'Rogue',      model:'Post Mount',  spec:'Universal fit',        units:2, status:'Operational', icon:'🏗️' },
+  { id:72, category:'Accessories', name:'Agility Ladder',           brand:'Speed Agility', model:'Flat Rung', spec:'8m 12-rung',        units:3, status:'Operational', icon:'🪜' },
+  { id:73, category:'Accessories', name:'Cones / Markers',          brand:'Champion Sports', model:'9" Half Ball', spec:'Set of 50',   units:1, status:'Operational', icon:'🟠' },
+  { id:74, category:'Accessories', name:'Glute Ham Developer (GHD)',brand:'Rogue',      model:'GHD 2.0',     spec:'Adjustable foot plate', units:1, status:'Operational', icon:'🏋️' },
+  { id:75, category:'Accessories', name:'Ankle Weights',            brand:'BodySport',  model:'Velcro',      spec:'0.5kg – 5kg',          units:6, status:'Operational', icon:'🦵' },
+  { id:76, category:'Accessories', name:'Wrist Weights',            brand:'SPRI',       model:'Pro',         spec:'0.5kg – 2kg',          units:4, status:'Operational', icon:'💪' },
+];
+
+let equipNextId = 77;
+let currentEquipCategory = 'Machines';
+
+const statusBadge = { Operational: 'badge-green', Maintenance: 'badge-amber', Retired: 'badge-red' };
+
+function renderEquipTable() {
+  const filtered = equipData.filter(e => e.category === currentEquipCategory);
+  document.getElementById('equip-category-title').textContent = currentEquipCategory;
+  document.getElementById('equip-category-count').textContent = filtered.length + ' items';
+  document.getElementById('equip-count').textContent = equipData.length + ' total';
+
+  const tbody = document.getElementById('equip-table-body');
+  tbody.innerHTML = filtered.map(e => `
+    <tr>
+      <td><div class="equip-icon">${e.icon}</div></td>
+      <td style="font-weight:500;">${e.name}</td>
+      <td style="font-size:12px;color:var(--color-text-secondary);">${e.brand || '—'} ${e.model ? '· ' + e.model : ''}</td>
+      <td style="font-size:12px;color:var(--color-text-secondary);">${e.spec || '—'}</td>
+      <td>${e.units} unit${e.units !== 1 ? 's' : ''}</td>
+      <td><span class="badge ${statusBadge[e.status] || 'badge-gray'}">${e.status}</span></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-sm" style="margin-right:4px;" onclick="editEquipment(${e.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteEquipment(${e.id})">Remove</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function switchEquipTab(category, tabEl) {
+  document.querySelectorAll('#equip-tabs .tab').forEach(t => t.classList.remove('active'));
+  tabEl.classList.add('active');
+  currentEquipCategory = category;
+  renderEquipTable();
+}
+
+function openEquipModal(id) {
+  document.getElementById('equip-modal-title').textContent = id ? 'Edit equipment' : 'Add equipment';
+  document.getElementById('equip-edit-id').value = id || '';
+  if (id) {
+    const e = equipData.find(x => x.id === id);
+    document.getElementById('equip-name').value = e.name;
+    document.getElementById('equip-category').value = e.category;
+    document.getElementById('equip-status').value = e.status;
+    document.getElementById('equip-brand').value = e.brand || '';
+    document.getElementById('equip-model').value = e.model || '';
+    document.getElementById('equip-spec').value = e.spec || '';
+    document.getElementById('equip-units').value = e.units;
+  } else {
+    ['equip-name','equip-brand','equip-model','equip-spec'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('equip-units').value = 1;
+    document.getElementById('equip-status').value = 'Operational';
+    document.getElementById('equip-category').value = currentEquipCategory;
+  }
+  openModal('modal-equip');
+}
+
+function editEquipment(id) { openEquipModal(id); }
+
+function saveEquipment() {
+  const name = document.getElementById('equip-name').value.trim();
+  if (!name) { alert('Equipment name is required.'); return; }
+  const id = parseInt(document.getElementById('equip-edit-id').value);
+  const obj = {
+    name,
+    category: document.getElementById('equip-category').value,
+    status:   document.getElementById('equip-status').value,
+    brand:    document.getElementById('equip-brand').value.trim(),
+    model:    document.getElementById('equip-model').value.trim(),
+    spec:     document.getElementById('equip-spec').value.trim(),
+    units:    parseInt(document.getElementById('equip-units').value) || 1,
+    icon:     categoryIcon(document.getElementById('equip-category').value),
+  };
+  if (id) {
+    const idx = equipData.findIndex(e => e.id === id);
+    equipData[idx] = { ...equipData[idx], ...obj };
+  } else {
+    obj.id = equipNextId++;
+    equipData.push(obj);
+  }
+  closeModal('modal-equip');
+  renderEquipTable();
+}
+
+function deleteEquipment(id) {
+  if (!confirm('Remove this equipment from the list?')) return;
+  equipData = equipData.filter(e => e.id !== id);
+  renderEquipTable();
+}
+
+function categoryIcon(cat) {
+  return { Machines: '🏋️', Cardio: '🏃', 'Free Weights': '🏋️', Accessories: '🪑' }[cat] || '🏋️';
+}
+
+/* ================================================================
+   MEMBERS DATA & RENDERING
+================================================================ */
+let memberData = [
+  { id:1, name:'John Kumar',   age:28, gender:'Male',   phone:'+91 98765 43210', email:'john@example.com', plan:'Premium', trainer:'Arjun R', joined:'2025-01-15', attendance:'90%', status:'Active',  health:'Lower back pain. Right knee past injury.' },
+  { id:2, name:'Sarah Raj',    age:32, gender:'Female', phone:'+91 87654 32109', email:'sarah@example.com', plan:'PT',      trainer:'Meena E', joined:'2024-11-01', attendance:'85%', status:'Active',  health:'No known issues.' },
+  { id:3, name:'Mike Thomas',  age:25, gender:'Male',   phone:'+91 76543 21098', email:'mike@example.com',  plan:'Standard',trainer:'Ravi V',  joined:'2025-03-10', attendance:'72%', status:'Active',  health:'No known issues.' },
+  { id:4, name:'Lisa Mary',    age:29, gender:'Female', phone:'+91 65432 10987', email:'lisa@example.com',  plan:'PT',      trainer:'Arjun R', joined:'2024-08-20', attendance:'45%', status:'At risk', health:'Shoulder impingement.' },
+  { id:5, name:'Raj Kumar',    age:35, gender:'Male',   phone:'+91 54321 09876', email:'raj@example.com',   plan:'Basic',   trainer:'Sana K',  joined:'2023-06-01', attendance:'88%', status:'Active',  health:'No known issues.' },
+  { id:6, name:'Anjali Singh', age:27, gender:'Female', phone:'+91 93456 78901', email:'anjali@example.com',plan:'Standard',trainer:'Meena E', joined:'2025-02-14', attendance:'78%', status:'Active',  health:'Mild asthma.' },
+  { id:7, name:'Vikram Nair',  age:30, gender:'Male',   phone:'+91 82345 67890', email:'vikram@example.com',plan:'Basic',   trainer:'',        joined:'2025-01-30', attendance:'60%', status:'Inactive',health:'No known issues.' },
+];
+let memberNextId = 8;
+let memberCurrentPage = 1;
+const memberPageSize = 10;
+let memberFilter = 'all';
+let memberSearch = '';
+
+function filteredMembers() {
+  return memberData.filter(m => {
+    const matchStatus = memberFilter === 'all' || m.status === memberFilter || (memberFilter === 'PT' && m.plan === 'PT');
+    const matchSearch = !memberSearch || m.name.toLowerCase().includes(memberSearch) || m.phone.includes(memberSearch);
+    return matchStatus && matchSearch;
+  });
+}
+
+function renderMemberTable() {
+  const all = filteredMembers();
+  const total = all.length;
+  const start = (memberCurrentPage - 1) * memberPageSize;
+  const page  = all.slice(start, start + memberPageSize);
+
+  document.getElementById('member-count-label').textContent = memberData.length + ' total';
+  document.getElementById('member-pagination-info').textContent =
+    `Showing ${start + 1}–${Math.min(start + page.length, total)} of ${total}`;
+
+  const planBadge = { Basic:'badge-gray', Standard:'badge-blue', Premium:'badge-amber', PT:'badge-green' };
+  const statusBadge = { Active:'badge-green', Inactive:'badge-gray', 'At risk':'badge-amber' };
+
+  document.getElementById('member-table-body').innerHTML = page.map(m => {
+    const initials = m.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px;">
+        <div class="avatar av-blue">${initials}</div>
+        <div><div style="font-size:13px;font-weight:500;">${m.name}</div>
+        <div style="font-size:11px;color:var(--color-text-secondary);">Age ${m.age} · ${m.gender}</div></div>
+      </div></td>
+      <td style="color:var(--color-text-secondary);">${m.phone}</td>
+      <td><span class="badge ${planBadge[m.plan]||'badge-gray'}">${m.plan}</span></td>
+      <td>${m.trainer || '—'}</td>
+      <td style="font-size:12px;">${m.joined || '—'}</td>
+      <td><span style="font-size:12px;">${m.attendance}</span></td>
+      <td><span class="badge ${statusBadge[m.status]||'badge-gray'}">${m.status}</span></td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-sm" style="margin-right:4px;" onclick="editMember(${m.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteMember(${m.id})">Remove</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterMemberStatus(status, el) {
+  memberFilter = status;
+  memberCurrentPage = 1;
+  renderMemberTable();
+}
+function filterMembers(val) { memberSearch = val.toLowerCase(); memberCurrentPage = 1; renderMemberTable(); }
+function memberPage(dir) {
+  const total = filteredMembers().length;
+  const maxPage = Math.ceil(total / memberPageSize);
+  memberCurrentPage = Math.max(1, Math.min(maxPage, memberCurrentPage + dir));
+  renderMemberTable();
+}
+
+function openMemberModal(id) {
+  document.getElementById('member-modal-title').textContent = id ? 'Edit member' : 'Add member';
+  document.getElementById('member-edit-id').value = id || '';
+  if (id) {
+    const m = memberData.find(x => x.id === id);
+    document.getElementById('m-name').value = m.name;
+    document.getElementById('m-age').value = m.age;
+    document.getElementById('m-gender').value = m.gender;
+    document.getElementById('m-phone').value = m.phone;
+    document.getElementById('m-email').value = m.email || '';
+    document.getElementById('m-plan').value = m.plan;
+    document.getElementById('m-trainer').value = m.trainer || '';
+    document.getElementById('m-joined').value = m.joined || '';
+    document.getElementById('m-status').value = m.status;
+    document.getElementById('m-health').value = m.health || '';
+  } else {
+    ['m-name','m-phone','m-email','m-health','m-age'].forEach(f => document.getElementById(f).value = '');
+    document.getElementById('m-plan').value = 'Basic';
+    document.getElementById('m-status').value = 'Active';
+    document.getElementById('m-gender').value = 'Male';
+    document.getElementById('m-trainer').value = '';
+    document.getElementById('m-joined').value = new Date().toISOString().split('T')[0];
+  }
+  openModal('modal-member');
+}
+
+function editMember(id) { openMemberModal(id); }
+
+function saveMember() {
+  const name = document.getElementById('m-name').value.trim();
+  const phone = document.getElementById('m-phone').value.trim();
+  if (!name || !phone) { alert('Name and phone are required.'); return; }
+  const id = parseInt(document.getElementById('member-edit-id').value);
+  const obj = {
+    name, phone,
+    age:     parseInt(document.getElementById('m-age').value) || 0,
+    gender:  document.getElementById('m-gender').value,
+    email:   document.getElementById('m-email').value.trim(),
+    plan:    document.getElementById('m-plan').value,
+    trainer: document.getElementById('m-trainer').value,
+    joined:  document.getElementById('m-joined').value,
+    status:  document.getElementById('m-status').value,
+    health:  document.getElementById('m-health').value.trim(),
+    attendance: '—',
+  };
+  if (id) {
+    const idx = memberData.findIndex(m => m.id === id);
+    memberData[idx] = { ...memberData[idx], ...obj };
+  } else {
+    obj.id = memberNextId++;
+    memberData.push(obj);
+  }
+  closeModal('modal-member');
+  renderMemberTable();
+}
+
+function deleteMember(id) {
+  if (!confirm('Remove this member?')) return;
+  memberData = memberData.filter(m => m.id !== id);
+  renderMemberTable();
+}
+
+/* CSV import for members */
+let memberCSVParsed = [];
+function openMemberCSVModal() {
+  memberCSVParsed = [];
+  document.getElementById('member-csv-input').value = '';
+  document.getElementById('member-csv-preview').style.display = 'none';
+  document.getElementById('member-csv-import-btn').disabled = true;
+  openModal('modal-member-csv');
+}
+
+function handleMemberCSV(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) { alert('CSV must have a header row and at least one data row.'); return; }
+    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    memberCSVParsed = lines.slice(1).map(line => {
+      const vals = line.split(',').map(v => v.trim());
+      const row = {};
+      headers.forEach((h, i) => row[h] = vals[i] || '');
+      return {
+        name: row['name'] || '', age: parseInt(row['age']) || 0, gender: row['gender'] || 'Male',
+        phone: row['phone'] || '', email: row['email'] || '', plan: row['plan'] || 'Basic',
+        trainer: row['trainer'] || '', joined: row['joined'] || '', status: row['status'] || 'Active',
+        health: row['health_notes'] || '', attendance: '—',
+      };
+    }).filter(r => r.name && r.phone);
+
+    const preview = memberCSVParsed.slice(0,5).map(r =>
+      `<div style="padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px;">${r.name} · ${r.phone} · ${r.plan}</div>`
+    ).join('');
+    document.getElementById('member-csv-preview-content').innerHTML = preview +
+      (memberCSVParsed.length > 5 ? `<div style="font-size:11px;color:var(--color-text-secondary);margin-top:6px;">…and ${memberCSVParsed.length - 5} more</div>` : '');
+    document.getElementById('member-csv-preview').style.display = 'block';
+    document.getElementById('member-csv-import-btn').disabled = memberCSVParsed.length === 0;
+  };
+  reader.readAsText(file);
+}
+
+function importMemberCSV() {
+  memberCSVParsed.forEach(m => { m.id = memberNextId++; memberData.push(m); });
+  closeModal('modal-member-csv');
+  renderMemberTable();
+  alert(memberCSVParsed.length + ' member(s) imported successfully.');
+}
+
+/* ================================================================
+   TRAINERS DATA & RENDERING
+================================================================ */
+let trainerData = [
+  { id:1, name:'Arjun R',  age:30, gender:'Male',   phone:'+91 91234 56789', email:'arjun@gym.com', spec:'Strength & Conditioning', cert:'NSCA CSCS', exp:6, joined:'2020-03-01', capacity:100, members:98,  sessions:42, retention:'98%', status:'Top performer' },
+  { id:2, name:'Meena E',  age:28, gender:'Female', phone:'+91 92345 67890', email:'meena@gym.com', spec:'Weight Loss & Toning',     cert:'ACE CPT',   exp:4, joined:'2021-07-15', capacity:90,  members:88,  sessions:38, retention:'95%', status:'Good' },
+  { id:3, name:'Ravi V',   age:33, gender:'Male',   phone:'+91 93456 78901', email:'ravi@gym.com',  spec:'Bodybuilding',             cert:'NASM CPT',  exp:8, joined:'2019-01-20', capacity:100, members:112, sessions:52, retention:'91%', status:'Overloaded' },
+  { id:4, name:'Sana K',   age:26, gender:'Female', phone:'+91 94567 89012', email:'sana@gym.com',  spec:'Yoga & Flexibility',       cert:'FISAF CPT', exp:3, joined:'2022-09-01', capacity:80,  members:82,  sessions:35, retention:'96%', status:'Good' },
+];
+let trainerNextId = 5;
+
+const trainerStatusBadge = { 'Top performer':'badge-green', 'Good':'badge-blue', 'Overloaded':'badge-red' };
+const trainerAvatarColor = ['av-teal','av-blue','av-coral','av-purple','av-amber'];
+
+function renderTrainerGrid() {
+  document.getElementById('trainer-count-label').textContent = trainerData.length + ' total';
+  document.getElementById('trainer-grid').innerHTML = trainerData.map((t, i) => {
+    const initials = t.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const avClass = trainerAvatarColor[i % trainerAvatarColor.length];
+    const workloadPct = Math.min(100, Math.round((t.members / (t.capacity || 100)) * 100));
+    const barColor = workloadPct >= 90 ? '#D85A30' : workloadPct >= 70 ? '#EF9F27' : '#1D9E75';
+    const badge = trainerStatusBadge[t.status] || 'badge-gray';
+    return `<div class="trainer-card">
+      <div class="avatar ${avClass}" style="width:44px;height:44px;font-size:16px;margin:0 auto 10px;">${initials}</div>
+      <div style="font-size:14px;font-weight:500;">${t.name}</div>
+      <div style="font-size:11px;color:var(--color-text-secondary);margin:3px 0 6px;">${t.spec}</div>
+      <div style="font-size:10px;color:var(--color-text-tertiary);margin-bottom:10px;">${t.cert} · ${t.exp} yr${t.exp!==1?'s':''} exp</div>
+      <div style="display:flex;justify-content:center;gap:12px;margin-bottom:12px;">
+        <div><div style="font-size:18px;font-weight:500;">${t.members}</div><div style="font-size:10px;color:var(--color-text-secondary);">Members</div></div>
+        <div><div style="font-size:18px;font-weight:500;">${t.sessions}</div><div style="font-size:10px;color:var(--color-text-secondary);">Sessions/wk</div></div>
+        <div><div style="font-size:18px;font-weight:500;">${t.retention}</div><div style="font-size:10px;color:var(--color-text-secondary);">Retention</div></div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--color-text-secondary);margin-bottom:3px;"><span>Workload</span><span>${t.members}/${t.capacity}</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${workloadPct}%;background:${barColor};"></div></div>
+      </div>
+      <span class="badge ${badge}" style="margin-bottom:12px;display:inline-block;">${t.status}</span>
+      <div style="display:flex;gap:6px;justify-content:center;">
+        <button class="btn btn-sm" onclick="editTrainer(${t.id})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteTrainer(${t.id})">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openTrainerModal(id) {
+  document.getElementById('trainer-modal-title').textContent = id ? 'Edit trainer' : 'Add trainer';
+  document.getElementById('trainer-edit-id').value = id || '';
+  if (id) {
+    const t = trainerData.find(x => x.id === id);
+    document.getElementById('t-name').value = t.name;
+    document.getElementById('t-age').value = t.age;
+    document.getElementById('t-gender').value = t.gender;
+    document.getElementById('t-phone').value = t.phone;
+    document.getElementById('t-email').value = t.email || '';
+    document.getElementById('t-spec').value = t.spec;
+    document.getElementById('t-cert').value = t.cert;
+    document.getElementById('t-exp').value = t.exp;
+    document.getElementById('t-joined').value = t.joined || '';
+    document.getElementById('t-capacity').value = t.capacity;
+  } else {
+    ['t-name','t-phone','t-email','t-spec','t-age','t-exp','t-capacity'].forEach(f => document.getElementById(f).value = '');
+    document.getElementById('t-gender').value = 'Male';
+    document.getElementById('t-cert').value = 'ACE CPT';
+    document.getElementById('t-joined').value = new Date().toISOString().split('T')[0];
+  }
+  openModal('modal-trainer');
+}
+
+function editTrainer(id) { openTrainerModal(id); }
+
+function saveTrainer() {
+  const name = document.getElementById('t-name').value.trim();
+  const phone = document.getElementById('t-phone').value.trim();
+  if (!name || !phone) { alert('Name and phone are required.'); return; }
+  const id = parseInt(document.getElementById('trainer-edit-id').value);
+  const obj = {
+    name, phone,
+    age:      parseInt(document.getElementById('t-age').value) || 0,
+    gender:   document.getElementById('t-gender').value,
+    email:    document.getElementById('t-email').value.trim(),
+    spec:     document.getElementById('t-spec').value.trim(),
+    cert:     document.getElementById('t-cert').value,
+    exp:      parseInt(document.getElementById('t-exp').value) || 0,
+    joined:   document.getElementById('t-joined').value,
+    capacity: parseInt(document.getElementById('t-capacity').value) || 100,
+  };
+  if (id) {
+    const idx = trainerData.findIndex(t => t.id === id);
+    trainerData[idx] = { ...trainerData[idx], ...obj };
+  } else {
+    obj.id = trainerNextId++;
+    obj.members = 0; obj.sessions = 0; obj.retention = '—'; obj.status = 'Good';
+    trainerData.push(obj);
+  }
+  closeModal('modal-trainer');
+  renderTrainerGrid();
+}
+
+function deleteTrainer(id) {
+  if (!confirm('Remove this trainer?')) return;
+  trainerData = trainerData.filter(t => t.id !== id);
+  renderTrainerGrid();
+}
+
+/* CSV import for trainers */
+let trainerCSVParsed = [];
+function openTrainerCSVModal() {
+  trainerCSVParsed = [];
+  document.getElementById('trainer-csv-input').value = '';
+  document.getElementById('trainer-csv-preview').style.display = 'none';
+  document.getElementById('trainer-csv-import-btn').disabled = true;
+  openModal('modal-trainer-csv');
+}
+
+function handleTrainerCSV(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) { alert('CSV must have a header row and at least one data row.'); return; }
+    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+    trainerCSVParsed = lines.slice(1).map(line => {
+      const vals = line.split(',').map(v => v.trim());
+      const row = {};
+      headers.forEach((h, i) => row[h] = vals[i] || '');
+      return {
+        name: row['name'] || '', age: parseInt(row['age']) || 0, gender: row['gender'] || 'Male',
+        phone: row['phone'] || '', email: row['email'] || '', spec: row['specialisation'] || '',
+        cert: row['certification'] || 'Other', exp: parseInt(row['experience']) || 0,
+        joined: row['joined'] || '', capacity: parseInt(row['capacity']) || 100,
+        members: 0, sessions: 0, retention: '—', status: 'Good',
+      };
+    }).filter(r => r.name && r.phone);
+
+    const preview = trainerCSVParsed.slice(0,5).map(r =>
+      `<div style="padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px;">${r.name} · ${r.phone} · ${r.spec}</div>`
+    ).join('');
+    document.getElementById('trainer-csv-preview-content').innerHTML = preview +
+      (trainerCSVParsed.length > 5 ? `<div style="font-size:11px;color:var(--color-text-secondary);margin-top:6px;">…and ${trainerCSVParsed.length - 5} more</div>` : '');
+    document.getElementById('trainer-csv-preview').style.display = 'block';
+    document.getElementById('trainer-csv-import-btn').disabled = trainerCSVParsed.length === 0;
+  };
+  reader.readAsText(file);
+}
+
+function importTrainerCSV() {
+  trainerCSVParsed.forEach(t => { t.id = trainerNextId++; trainerData.push(t); });
+  closeModal('modal-trainer-csv');
+  renderTrainerGrid();
+  alert(trainerCSVParsed.length + ' trainer(s) imported successfully.');
+}
+
+/* ================================================================
+   INIT
+================================================================ */
+renderEquipTable();
+renderMemberTable();
+renderTrainerGrid();
+</script>
+</body>
+</html>

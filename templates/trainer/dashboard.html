@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Trainer Dashboard — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">My Dashboard</h2>
+    <p class="page-sub">{{ user.name }}</p>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid mb-4" style="grid-template-columns: repeat(4, 1fr);">
+  <div class="kpi-card blue">
+    <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ metrics.total }}</div>
+      <div class="kpi-label">My Clients</div>
+      <div class="kpi-sub">{{ metrics.active }} active</div>
+    </div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ metrics.retention_pct }}%</div>
+      <div class="kpi-label">Retention</div>
+    </div>
+  </div>
+  <div class="kpi-card gold">
+    <div class="kpi-icon"><i class="bi bi-calendar-check-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ metrics.avg_monthly_attendance }}</div>
+      <div class="kpi-label">Avg Visits/mo</div>
+    </div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ metrics.at_risk }}</div>
+      <div class="kpi-label">At High Risk</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- At-Risk Clients -->
+  <div class="col-lg-5">
+    <div class="card-panel h-100">
+      <div class="panel-header">
+        <span><i class="bi bi-exclamation-triangle-fill text-danger"></i> High-Risk Clients</span>
+      </div>
+      {% if at_risk %}
+        {% for item in at_risk %}
+        <div class="client-row">
+          <div class="client-avatar">{{ item.client.name[0].upper() }}</div>
+          <div class="client-info">
+            <div class="fw-medium">{{ item.client.name }}</div>
+            <div class="muted small">
+              {{ 'Absent ' + item.risk.days_absent|string + ' days' if item.risk.days_absent else 'Never visited' }}
+              · {{ item.risk.monthly_visits }} visits/mo
+            </div>
+          </div>
+          <a href="/trainer/clients/{{ item.client.id }}" class="btn-xs secondary">View</a>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state"><i class="bi bi-check-circle-fill text-success fs-2"></i><p>All clients on track!</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- All Clients Quick View -->
+  <div class="col-lg-7">
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-people-fill text-accent"></i> My Clients</span>
+        <a href="/trainer/clients" class="panel-link">View All</a>
+      </div>
+      <div class="data-table">
+        <table>
+          <thead><tr><th>Name</th><th>Status</th><th>Risk</th><th>Today</th><th></th></tr></thead>
+          <tbody>
+            {% for item in clients_data %}
+            <tr>
+              <td>
+                <a href="/trainer/clients/{{ item.client.id }}" class="link fw-medium">{{ item.client.name }}</a>
+                {% if item.client.is_checked_in %}<span class="badge-pill green ms-1">In Gym</span>{% endif %}
+              </td>
+              <td>
+                {% if item.client.active_membership %}
+                  <span class="badge-pill green">Active</span>
+                {% else %}
+                  <span class="badge-pill red">Expired</span>
+                {% endif %}
+              </td>
+              <td><span class="risk-badge {{ item.risk.level|lower }}">{{ item.risk.level }}</span></td>
+              <td class="muted">{{ item.today }} visit{{ 's' if item.today != 1 else '' }}</td>
+              <td>
+                {% if item.client.is_checked_in %}
+                <form action="/trainer/clients/{{ item.client.id }}/checkout" method="POST" class="d-inline">
+                  <button class="btn-xs danger">Out</button>
+                </form>
+                {% else %}
+                <form action="/trainer/clients/{{ item.client.id }}/checkin" method="POST" class="d-inline">
+                  <button class="btn-xs success">In</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="empty-state">No clients assigned yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

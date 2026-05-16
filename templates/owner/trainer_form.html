@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if trainer else 'Add' }} Trainer — GymTrack{% endblock %}
+{% block content %}
+
+{% set prof = trainer.trainer_profile if trainer else None %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">{{ 'Edit Trainer' if trainer else 'Add Trainer' }}</h2>
+    <p class="page-sub">{{ trainer.name if trainer else 'Fill in the details below' }}</p>
+  </div>
+  <a href="/owner/trainers" class="btn-outline"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <form method="POST"
+            action="{{ '/owner/trainers/' + trainer.id|string + '/edit' if trainer else '/owner/trainers/new' }}">
+
+        <h6 class="section-label mb-3">Basic Information</h6>
+
+        <div class="form-grid-2 mb-3">
+          <div class="form-group">
+            <label>Full Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-input" required
+                   placeholder="Trainer Name"
+                   value="{{ trainer.name if trainer else '' }}">
+          </div>
+          <div class="form-group">
+            <label>Phone <span class="text-danger">*</span></label>
+            <input type="text" name="phone" class="form-input" required
+                   placeholder="9876543210" pattern="[0-9]{10,15}"
+                   value="{{ trainer.phone if trainer else '' }}">
+          </div>
+        </div>
+
+        {% if not trainer %}
+        <div class="form-group mb-3">
+          <label>Password <span class="text-danger">*</span></label>
+          <input type="password" name="password" class="form-input" required
+                 placeholder="Login password">
+        </div>
+        {% endif %}
+
+        <div class="form-group mb-3">
+          <label>Age</label>
+          <input type="number" name="age" class="form-input" min="18" max="70"
+                 placeholder="28"
+                 value="{{ trainer.age if trainer and trainer.age else '' }}">
+        </div>
+
+        <hr class="section-divider">
+        <h6 class="section-label mb-3">Professional Details</h6>
+
+        <div class="form-group mb-3">
+          <label>Specialisation</label>
+          <input type="text" name="specialisation" class="form-input"
+                 placeholder="e.g. Strength & Conditioning"
+                 value="{{ prof.specialisation if prof and prof.specialisation else '' }}">
+        </div>
+
+        <div class="form-grid-2 mb-3">
+          <div class="form-group">
+            <label>Certification</label>
+            <select name="certification" class="form-input">
+              {% set cert = prof.certification if prof else '' %}
+              <option value="" {{ 'selected' if not cert }}>— Select —</option>
+              {% for c in ['ACE CPT','NASM CPT','ISSA CPT','ACSM CPT','NSCA CSCS','K11 CPT','FISAF CPT','Other'] %}
+              <option value="{{ c }}" {{ 'selected' if cert == c }}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Experience (years)</label>
+            <input type="number" name="experience_years" class="form-input" min="0"
+                   placeholder="3"
+                   value="{{ prof.experience_years if prof and prof.experience_years else '' }}">
+          </div>
+        </div>
+
+        <div class="form-group mb-4">
+          <label>Max Client Capacity</label>
+          <input type="number" name="max_capacity" class="form-input" min="1"
+                 placeholder="100"
+                 value="{{ prof.max_capacity if prof else 100 }}">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-accent px-5">
+            <i class="bi bi-check-lg"></i> {{ 'Save Changes' if trainer else 'Add Trainer' }}
+          </button>
+          <a href="/owner/trainers" class="btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

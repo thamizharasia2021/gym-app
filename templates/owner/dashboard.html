@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Owner Dashboard — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Dashboard</h2>
+    <p class="page-sub">Welcome back, {{ user.name }}</p>
+  </div>
+  <a href="/owner/members/new" class="btn-accent"><i class="bi bi-person-plus-fill"></i> Add Member</a>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr) repeat(3,1fr);grid-template-rows:auto auto">
+  <div class="kpi-card blue">
+    <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ total_members }}</div>
+      <div class="kpi-label">Total Members</div>
+      <div class="kpi-sub">{{ active_members }} active</div>
+    </div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ retention_pct }}%</div>
+      <div class="kpi-label">Retention Rate</div>
+      <div class="kpi-sub">Active memberships</div>
+    </div>
+  </div>
+  <div class="kpi-card gold">
+    <div class="kpi-icon"><i class="bi bi-currency-rupee"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">₹{{ "{:,.0f}".format(month_revenue) }}</div>
+      <div class="kpi-label">This Month</div>
+      <div class="kpi-sub">{{ pending_payments }} payments pending</div>
+    </div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-icon"><i class="bi bi-door-open-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ currently_in }}</div>
+      <div class="kpi-label">In Gym Now</div>
+      <div class="kpi-sub">{{ today_visits }} visits today</div>
+    </div>
+  </div>
+  <div class="kpi-card {% if expiring_soon > 0 %}gold{% else %}green{% endif %}">
+    <div class="kpi-icon"><i class="bi bi-clock-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ expiring_soon }}</div>
+      <div class="kpi-label">Expiring Soon</div>
+      <div class="kpi-sub">Within 7 days</div>
+    </div>
+  </div>
+  <div class="kpi-card blue">
+    <div class="kpi-icon"><i class="bi bi-person-badge-fill"></i></div>
+    <div class="kpi-body">
+      <div class="kpi-num">{{ total_trainers }}</div>
+      <div class="kpi-label">Trainers</div>
+      <div class="kpi-sub">On staff</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-bar-chart-fill text-accent"></i> Monthly Revenue</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-graph-up-arrow text-accent"></i> Member Growth</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="growthChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- At-Risk Members + Trainer Performance -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-exclamation-triangle-fill text-danger"></i> High-Risk Members
+          <span class="badge-pill red ms-2">{{ at_risk|length }}</span>
+        </span>
+        <a href="/owner/members" class="panel-link">View All</a>
+      </div>
+      {% if at_risk %}
+      <div class="data-table">
+        <table>
+          <thead><tr><th>Member</th><th>Phone</th><th>Absent</th><th>Risk</th></tr></thead>
+          <tbody>
+            {% for item in at_risk %}
+            <tr>
+              <td><a href="/owner/members/{{ item.user.id }}" class="link">{{ item.user.name }}</a></td>
+              <td class="muted">{{ item.user.phone }}</td>
+              <td class="muted">{{ item.risk.days_absent or '–' }} days</td>
+              <td><span class="risk-badge high">High</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-check-circle-fill text-success fs-2"></i>
+        <p>No high-risk members right now.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-panel mb-4">
+      <div class="panel-header">
+        <span><i class="bi bi-trophy-fill text-warning"></i> Trainer Performance</span>
+        <a href="/owner/trainers" class="panel-link">View All</a>
+      </div>
+      {% if trainer_stats %}
+      <div class="data-table">
+        <table>
+          <thead>
+            <tr><th>Trainer</th><th>Clients</th><th>Retention</th><th>Avg Visits</th><th>Sessions</th><th>At Risk</th></tr>
+          </thead>
+          <tbody>
+            {% for ts in trainer_stats %}
+            <tr>
+              <td class="fw-medium">{{ ts.trainer.name }}</td>
+              <td>{{ ts.metrics.active }}/{{ ts.metrics.total }}</td>
+              <td>
+                <div class="progress-mini">
+                  <div class="progress-fill" style="width:{{ ts.metrics.retention_pct }}%"></div>
+                </div>
+                <small class="muted">{{ ts.metrics.retention_pct }}%</small>
+              </td>
+              <td>{{ ts.metrics.avg_monthly_attendance }}/mo</td>
+              <td><span class="badge-pill blue">{{ ts.sessions }}</span></td>
+              <td>
+                {% if ts.metrics.at_risk > 0 %}
+                  <span class="badge-pill red">{{ ts.metrics.at_risk }}</span>
+                {% else %}
+                  <span class="badge-pill green">0</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><p>No trainers added yet.</p></div>
+      {% endif %}
+    </div>
+
+    <!-- Plan Distribution -->
+    {% if plan_dist %}
+    <div class="card-panel">
+      <div class="panel-header">
+        <span><i class="bi bi-pie-chart-fill text-accent"></i> Active Plan Distribution</span>
+      </div>
+      <div class="p-3">
+        {% set max_count = plan_dist[0].count %}
+        {% for pd in plan_dist %}
+        <div class="mb-2">
+          <div class="d-flex justify-content-between muted small mb-1">
+            <span>{{ pd.plan }}</span>
+            <span class="fw-bold" style="color:var(--accent)">{{ pd.count }} member{{ 's' if pd.count != 1 }}</span>
+          </div>
+          <div style="background:var(--border);border-radius:4px;height:10px">
+            <div style="background:var(--crimson);height:10px;border-radius:4px;
+                        width:{{ (pd.count / max_count * 100)|int }}%;transition:.3s"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const revenue = {{ revenue_chart | tojson }};
+const growth  = {{ growth_chart  | tojson }};
+
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: {
+    labels: revenue.labels,
+    datasets: [{
+      label: 'Revenue (₹)',
+      data: revenue.data,
+      backgroundColor: 'rgba(233,69,96,0.7)',
+      borderColor: '#e94560',
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#aab' } } },
+    scales: {
+      x: { ticks: { color: '#aab' }, grid: { color: '#2a2a3a' } },
+      y: { ticks: { color: '#aab' }, grid: { color: '#2a2a3a' }, beginAtZero: true }
+    }
+  }
+});
+
+new Chart(document.getElementById('growthChart'), {
+  type: 'line',
+  data: {
+    labels: growth.labels,
+    datasets: [{
+      label: 'New Members',
+      data: growth.data,
+      borderColor: '#00d68f',
+      backgroundColor: 'rgba(0,214,143,0.15)',
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: '#00d68f',
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#aab' } } },
+    scales: {
+      x: { ticks: { color: '#aab' }, grid: { color: '#2a2a3a' } },
+      y: { ticks: { color: '#aab' }, grid: { color: '#2a2a3a' }, beginAtZero: true }
+    }
+  }
+});
+</script>
+{% endblock %}

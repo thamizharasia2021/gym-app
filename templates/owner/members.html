@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Members — GymTrack{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">Members</h2>
+    <p class="page-sub">{{ members_data|length }} total</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/owner/members/import-csv" class="btn-outline">
+      <i class="bi bi-upload"></i> Import CSV
+    </a>
+    <a href="/owner/members/new" class="btn-accent">
+      <i class="bi bi-person-plus-fill"></i> Add Member
+    </a>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="search-bar mb-4">
+  <form method="GET" class="d-flex gap-2">
+    <input type="text" name="search" class="form-input flex-grow-1"
+           placeholder="Search by name or phone…" value="{{ search }}">
+    <button class="btn-accent" type="submit"><i class="bi bi-search"></i></button>
+    {% if search %}
+    <a href="/owner/members" class="btn-outline"><i class="bi bi-x"></i> Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card-panel">
+  <div class="data-table">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th><th>Phone</th><th>Age</th><th>Type</th>
+          <th>Trainer</th><th>Plan</th><th>Expires</th>
+          <th>Weight</th><th>Payment</th><th>Risk</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in members_data %}
+        {% set m = item.user %}
+        {% set risk = item.risk %}
+        <tr>
+          <td>
+            <a href="/owner/members/{{ m.id }}" class="link fw-medium">{{ m.name }}</a>
+            {% if m.is_checked_in %}<span class="badge-pill green ms-1">In Gym</span>{% endif %}
+          </td>
+          <td class="muted">{{ m.phone }}</td>
+          <td class="muted">{{ m.age or '–' }}</td>
+          <td><span class="type-badge {{ 'pt' if m.role == 'pt_client' else 'member' }}">
+            {{ 'PT' if m.role == 'pt_client' else 'Member' }}
+          </span></td>
+          <td class="muted">{{ m.trainer.name if m.trainer else '–' }}</td>
+          <td>
+            {% if m.active_membership %}
+              <span class="muted small">{{ m.active_membership.plan }}</span>
+            {% else %}<span class="badge-pill red">No Plan</span>{% endif %}
+          </td>
+          <td class="muted small">
+            {% if m.active_membership %}
+              {{ m.active_membership.end_date.strftime('%d %b %Y') }}
+              <br><small class="{{ 'text-danger' if m.active_membership.days_remaining < 7 else 'muted' }}">
+                {{ m.active_membership.days_remaining }}d left
+              </small>
+            {% else %}–{% endif %}
+          </td>
+          <td class="muted">{{ m.current_weight|string + ' kg' if m.current_weight else '–' }}</td>
+          <td>
+            {% if m.pending_payment %}
+              <span class="badge-pill {{ 'red' if m.pending_payment.status == 'overdue' else 'yellow' }}">
+                {{ m.pending_payment.status.title() }}
+              </span>
+            {% else %}<span class="badge-pill green">Clear</span>{% endif %}
+          </td>
+          <td><span class="risk-badge {{ risk.level|lower }}">{{ risk.level }}</span></td>
+          <td>
+            <div class="action-btns">
+              {% if m.is_checked_in %}
+                <form action="/owner/members/{{ m.id }}/checkout" method="POST" class="d-inline">
+                  <button class="btn-xs danger" title="Check Out"><i class="bi bi-box-arrow-right"></i></button>
+                </form>
+              {% else %}
+                <form action="/owner/members/{{ m.id }}/checkin" method="POST" class="d-inline">
+                  <button class="btn-xs success" title="Check In"><i class="bi bi-box-arrow-in-right"></i></button>
+                </form>
+              {% endif %}
+              <a href="/owner/members/{{ m.id }}" class="btn-xs secondary" title="View"><i class="bi bi-eye"></i></a>
+              <a href="/owner/members/{{ m.id }}/edit" class="btn-xs secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+              <form action="/owner/members/{{ m.id }}/delete" method="POST" class="d-inline"
+                    onsubmit="return confirm('Deactivate {{ m.name }}?')">
+                <button class="btn-xs danger" title="Deactivate"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="11" class="empty-state">No members found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
